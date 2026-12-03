@@ -342,7 +342,7 @@ function render() {
   var mins = minutesOfDay(now);
   applyNight();
   if (DATA && DATA.theme && DATA.theme !== THEME && !(ADD && ADD.night)) applyTheme(DATA.theme);
-  if (DATA) { checkReminders(); checkBinReminder(); }   // auch nachts; eine Erinnerung weckt das Board
+  if (DATA) { checkReminders(); checkStarts(); checkBinReminder(); }   // auch nachts; eine Erinnerung weckt das Board
   soundLabel();
   var night = isNight(mins) && Date.now() > WAKE_UNTIL;
   $('day').className = night ? 'hidden' : '';
@@ -701,7 +701,7 @@ function sendBoard(fn, args, btn, label) {
     r[fn].apply(r, [BOARD_KEY].concat(args));
   } else if (API_URL) {
     var body = { k: BOARD_KEY, action: { addEvent: 'add', updateEvent: 'update', deleteEvent: 'delete', setNight: 'night' }[fn] };
-    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; body.soundOff = args[4]; body.dimMin = args[5]; }
+    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; body.soundOff = args[4]; body.dimMin = args[5]; body.speakOff = args[6]; }
     else if (fn === 'addEvent') body.event = args[0]; else { body.ref = args[0]; body.event = args[1]; }
     fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
@@ -744,7 +744,7 @@ function openDay(off) {
 function openNight() {
   if ($('addSheet')) return;
   var n = (DATA && DATA.night) || { from: '00:30', to: '05:00', off: false };
-  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME, soundOff: !!(DATA && DATA.soundOff), dimMin: (DATA && DATA.dimMin) || 0 };
+  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME, soundOff: !!(DATA && DATA.soundOff), speakOff: !!(DATA && DATA.speakOff), dimMin: (DATA && DATA.dimMin) || 0 };
   var el = document.createElement('div');
   el.id = 'addSheet';
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
@@ -752,7 +752,8 @@ function openNight() {
     '<div><div class="lbl">HINTERGRUND</div><div id="thList" class="opts"></div></div>' +
     '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div class="opts" style="align-items: center"><span id="dimList" class="opts"></span>' +
       '<span class="row" style="gap: 8px; align-items: center; color: #DCD6F0; font-size: 18px">eigene: <input id="dimOwn" type="number" min="1" max="240" inputmode="numeric" style="width: 90px; font: inherit; font-size: 20px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2"> Min</span></div></div>' +
-    '<div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
+    '<div class="row" style="gap: 40px"><div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
+      '<div><div class="lbl">VORLESEN</div><div class="opts"><button class="opt" id="vOn">An</button><button class="opt" id="vOff">Aus</button></div></div></div>' +
     '<div class="lbl" style="margin-bottom: -8px">RUHEZEIT</div>' +
     '<p class="note">In dieser Zeit zeigt das Board nur Uhr und Mond.</p>' +
     '<div class="row" style="gap: 12px; align-items: flex-end">' +
@@ -778,6 +779,7 @@ function openNight() {
     var ds = $('dimList').querySelectorAll('button');
     for (var k = 0; k < ds.length; k++) ds[k].onclick = function () { ADD.dimMin = Number(this.getAttribute('data-dim')); draw(); };
     $('sOn').className = 'opt' + (ADD.soundOff ? '' : ' on'); $('sOff').className = 'opt' + (ADD.soundOff ? ' on' : '');
+    $('vOn').className = 'opt' + (ADD.speakOff ? '' : ' on'); $('vOff').className = 'opt' + (ADD.speakOff ? ' on' : '');
     $('thList').innerHTML = Object.keys(THEMES).filter(function (k) { return k !== 'foto' || (DATA && DATA.bgPhoto); }).map(function (k) {
       return '<button class="opt' + (ADD.theme === k ? ' on' : '') + '" data-th="' + k + '">' + THEMES[k].name + '</button>';
     }).join('');
@@ -791,6 +793,8 @@ function openNight() {
   };
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
+  $('vOn').onclick = function () { ADD.speakOff = false; draw(); };
+  $('vOff').onclick = function () { ADD.speakOff = true; draw(); };
   var cancel = function () { applyTheme(ADD.was); closeAdd(); };
   el.addEventListener('click', function (e) { if (e.target === el) cancel(); });
   $('addCancel').onclick = cancel;
@@ -798,8 +802,8 @@ function openNight() {
     var f = $('nFrom').value, t = $('nTo').value;
     if (!ADD.off && (!f || !t)) { $('addMsg').textContent = 'Bitte beide Uhrzeiten wählen.'; return; }
     if (!ADD.off && f === t) { $('addMsg').textContent = 'Beginn und Ende dürfen nicht gleich sein.'; return; }
-    if (DATA) { DATA.theme = ADD.theme; DATA.soundOff = ADD.soundOff; DATA.dimMin = ADD.dimMin; }
-    sendBoard('setNight', [f, t, ADD.off, ADD.theme, ADD.soundOff, ADD.dimMin], $('addSave'), 'Speichern');
+    if (DATA) { DATA.theme = ADD.theme; DATA.soundOff = ADD.soundOff; DATA.speakOff = ADD.speakOff; DATA.dimMin = ADD.dimMin; }
+    sendBoard('setNight', [f, t, ADD.off, ADD.theme, ADD.soundOff, ADD.dimMin, ADD.speakOff], $('addSave'), 'Speichern');
   };
   draw();
 }
@@ -823,9 +827,12 @@ function unlockAudio() {
     src.buffer = b; src.connect(AUDIO.destination); src.start(0);
     SOUND_ON = true; soundLabel();
   } catch (e) {}
+  unlockSpeech();
 }
+var SOUND_END = 0;   // bis wann gerade ein Ton läuft (Ansage startet danach)
 function chime() {
   if (!AUDIO || (DATA && DATA.soundOff)) return;
+  SOUND_END = Math.max(SOUND_END, Date.now() + 7000);
   try {
     if (AUDIO.state === 'suspended') AUDIO.resume();
     var t0 = AUDIO.currentTime + 0.05;
@@ -841,6 +848,66 @@ function chime() {
     });
   } catch (e) {}
 }
+// Gong zum Terminbeginn: tiefer, nachklingender Schlag (zweimal), klingt anders als der Erinnerungston.
+function gong() {
+  if (!AUDIO || (DATA && DATA.soundOff)) return;
+  SOUND_END = Math.max(SOUND_END, Date.now() + 4200);
+  try {
+    if (AUDIO.state === 'suspended') AUDIO.resume();
+    var t0 = AUDIO.currentTime + 0.05;
+    [[0, 1], [2.4, 0.6]].forEach(function (hit) {
+      var base = 130.8;   // C3
+      [[1, 0.55, 6], [2.0, 0.28, 4.5], [2.76, 0.22, 3.5], [5.4, 0.12, 2], [8.93, 0.06, 1.2], [0.5, 0.25, 7]].forEach(function (p) {
+        var o = AUDIO.createOscillator(), g = AUDIO.createGain(), t = t0 + hit[0];
+        o.type = 'sine'; o.frequency.setValueAtTime(base * p[0] * 1.012, t); o.frequency.exponentialRampToValueAtTime(base * p[0], t + 0.4);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(p[1] * hit[1], t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+        o.connect(g); g.connect(AUDIO.destination); o.start(t); o.stop(t + p[2] + 0.1);
+      });
+    });
+  } catch (e) {}
+}
+
+// Vorlesen (deutsche Stimme des Geräts). Folgt dem Ton-Schalter und dem Schalter "Vorlesen".
+var SPEECH_OK = false;
+function unlockSpeech() {
+  if (SPEECH_OK || !window.speechSynthesis) return;
+  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); SPEECH_OK = true; } catch (e) {}
+}
+function germanVoice() {
+  var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  return vs.filter(function (v) { return /^de/i.test(v.lang); }).sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); })[0] || null;
+}
+function speak(text) {
+  if (!window.speechSynthesis || !text || (DATA && (DATA.soundOff || DATA.speakOff))) return;
+  setTimeout(function () {
+    try {
+      var u = new SpeechSynthesisUtterance(text), v = germanVoice();
+      u.lang = 'de-DE'; if (v) u.voice = v; u.rate = 0.95;
+      speechSynthesis.speak(u);   // mehrere Ansagen laufen nacheinander
+    } catch (e) {}
+  }, Math.max(300, SOUND_END - Date.now()));
+}
+if (window.speechSynthesis) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function () {}; } catch (e) {} }
+function sayTime(ms) { var d = new Date(ms), m = d.getMinutes(); return d.getHours() + ' Uhr' + (m ? ' ' + m : ''); }
+
+// Terminbeginn: Gong + Ansage, Display an. Kein Fenster – der Termin blinkt in "Heute".
+var STARTED = {};
+function checkStarts() {
+  var now = Date.now(), evs = (DATA && DATA.calendar && DATA.calendar.events) || [], fresh = [];
+  evs.forEach(function (e) {
+    if (e.allDay) return;
+    var key = 'start|' + e.id + '|' + e.start;
+    if (e.start <= now && e.start > now - 3 * 60000 && !STARTED[key]) { STARTED[key] = 1; fresh.push(e); }
+  });
+  if (!fresh.length) return;
+  WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
+  LAST_TOUCH = Date.now(); setDim(false);
+  gong();
+  fresh.forEach(function (e) { speak('Jetzt beginnt: ' + e.title + '. ' + person(e.who).name + '.'); });
+}
+
 function checkReminders() {
   var now = Date.now(), evs = (DATA && DATA.calendar && DATA.calendar.events) || [];
   evs.forEach(function (e) {
@@ -865,7 +932,7 @@ function checkBinReminder() {
   showBinReminder(types, lines.length ? lines : [b.label]);
 }
 function showBinReminder(types, lines) {
-  addReminder({ key: 'bin|' + types.join(','), head: 'MORGEN ABHOLUNG', html: lines.map(function (l, i) {
+  addReminder({ key: 'bin|' + types.join(','), head: 'MORGEN ABHOLUNG', say: 'Morgen ist Müllabfuhr: ' + lines.join(', und ') + '.', html: lines.map(function (l, i) {
     var st = BIN_STYLE[types[i]];
     return '<div class="row" style="gap: 16px; align-items: center; font-size: 40px; line-height: 1.15; color: #F3E9D2">' +
       (st ? svg(st.icon, st.color, 46, 2) : '') + esc(l) + '</div>';
@@ -886,6 +953,10 @@ function addReminder(r) {
   WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
   LAST_TOUCH = Date.now(); setDim(false);
   if (Date.now() - LAST_CHIME > 9000) { LAST_CHIME = Date.now(); chime(); }   // nicht übereinander
+  if (r.ev) {
+    var mins = Math.round((r.ev.start - Date.now()) / 60000);
+    speak('Erinnerung: ' + r.ev.title + '. ' + person(r.ev.who).name + '. Um ' + sayTime(r.ev.start) + (mins > 1 ? ', in ' + mins + ' Minuten.' : '.'));
+  } else if (r.say) speak(r.say);
 }
 // Eigener Zähler je Erinnerung: läuft sekundengenau bis zum Termin, danach "seit …".
 function remCount(start) {

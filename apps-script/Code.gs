@@ -44,6 +44,7 @@ function getBoardData(key, fresh) {
   out.night = nightSettings_();
   out.theme = prop_('THEME') || 'original';
   out.soundOff = prop_('SOUND_OFF') === '1';
+  out.speakOff = prop_('SPEAK_OFF') === '1';
   out.dimMin = Number(prop_('DIM_MIN') || 0);
   out.binRemindAt = CONFIG.BIN_REMIND_AT === undefined ? '18:00' : (CONFIG.BIN_REMIND_AT || '');
   out.binTodo = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : (CONFIG.BIN_TODO || {});
@@ -172,11 +173,12 @@ function nightSettings_() {
   };
 }
 
-function setNight(key, from, to, off, theme, soundOff, dimMin) {
+function setNight(key, from, to, off, theme, soundOff, dimMin, speakOff) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
   var dm = Math.round(Number(dimMin));
   if (dimMin !== undefined && dimMin !== null && dm >= 0 && dm <= 240) setProp_('DIM_MIN', String(dm));
   if (soundOff === true || soundOff === false) setProp_('SOUND_OFF', soundOff ? '1' : '0');
+  if (speakOff === true || speakOff === false) setProp_('SPEAK_OFF', speakOff ? '1' : '0');
   if (theme && /^[a-z]{2,20}$/.test(theme)) setProp_('THEME', theme);
   var ok = function (t) { return /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || '')); };
   if (!off && (!ok(from) || !ok(to))) throw new Error('Bitte beide Uhrzeiten angeben');
@@ -195,7 +197,7 @@ function doPost(e) {
     if (body.action === 'update') out = updateEvent(body.k, body.ref, body.event);
     else if (body.action === 'delete') out = deleteEvent(body.k, body.ref);
     else if (body.fn && TODO_API[body.fn]) out = TODO_API[body.fn].apply(null, [body.k].concat(body.args || []));
-    else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin);
+    else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin, body.speakOff);
     else out = addEvent(body.k, body.event);
   } catch (err) { out = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
