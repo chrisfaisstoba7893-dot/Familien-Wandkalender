@@ -39,7 +39,7 @@ var CONFIG = {
 
   // ---- Erinnerungen: Termine ohne eigene Erinnerung bekommen diese Vorlaufzeit
   // in Minuten (Gong am Board). null = keine Standard-Erinnerung.
-  REMINDER_DEFAULT_MIN: 10,
+  REMINDER_DEFAULT_MIN: 30,
 
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)

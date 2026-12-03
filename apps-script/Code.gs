@@ -198,15 +198,21 @@ function section_(out, name, fn) {
 
 // ---------------------------------------------------------------- calendar
 /** Minutes before the start when the board should chime. Events without their own
- * reminder use CONFIG.REMINDER_DEFAULT_MIN (default 10; null/-1 = none). All-day events: none. */
+ * reminder use CONFIG.REMINDER_DEFAULT_MIN (default 30; null/-1 = none). All-day events: none. */
 function remindersOf_(ev) {
   if (ev.isAllDayEvent()) return [];
   var r = [];
   try { r = ev.getPopupReminders() || []; } catch (e) {}
   if (r.length) return r.slice(0, 3);
+  var def = defaultReminder_();
+  return def === null ? [] : [def];
+}
+
+/** Richtwert, wenn Google keine Erinnerungszeit liefert: 30 Minuten (Config: REMINDER_DEFAULT_MIN). */
+function defaultReminder_() {
   var def = CONFIG.REMINDER_DEFAULT_MIN;
-  if (def === undefined) def = 10;
-  return def === null || def < 0 ? [] : [def];
+  if (def === undefined) def = 30;
+  return def === null || def < 0 ? null : def;
 }
 
 /**
@@ -230,7 +236,8 @@ function googleReminders_(cal, start, end) {
       (res.items || []).forEach(function (it) {
         if (!it.start || !it.start.dateTime) return;          // all-day: no chime
         var r = it.reminders || {};
-        var mins = r.useDefault ? defs
+        var fb = defaultReminder_();
+        var mins = r.useDefault ? (defs.length ? defs : (fb === null ? [] : [fb]))
           : (r.overrides || []).filter(function (o) { return o.method === 'popup'; }).map(function (o) { return o.minutes; });
         map[it.iCalUID + '|' + new Date(it.start.dateTime).getTime()] = mins.slice(0, 3);
       });
