@@ -44,6 +44,8 @@ function getBoardData(key) {
   out.theme = prop_('THEME') || 'original';
   out.soundOff = prop_('SOUND_OFF') === '1';
   out.dimMin = Number(prop_('DIM_MIN') || 0);
+  out.binRemindAt = CONFIG.BIN_REMIND_AT === undefined ? '18:00' : (CONFIG.BIN_REMIND_AT || '');
+  out.binTodo = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : (CONFIG.BIN_TODO || {});
   out.bgPhoto = CONFIG.BG_PHOTO || '';
   section_(out, 'calendar', function () { return cached_('cal_v4', 300, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
@@ -262,7 +264,7 @@ function deleteTodo(key, id) {
   return todoDone_(key);
 }
 // ---------------------------------------------------------------- Müll als To-Do
-// Am Tag vor der Abholung (und am Abholtag, falls noch nicht da) landet automatisch ein
+// Immer am Tag vor der Abholung landet automatisch ein
 // Eintrag in der To-Do-Liste, z. B. "Gelben Sack rausstellen · Fr 04.12.".
 // Welche Arten und welcher Text: CONFIG.BIN_TODO. Abgehakt = erledigt. Ist die Abholung
 // vorbei und der Eintrag noch offen, wird er von selbst entfernt.
@@ -284,7 +286,7 @@ function syncBinTodos_(now, force) {
     var state = {};
     try { state = JSON.parse(prop_('BIN_TODO_STATE') || '{}'); } catch (e) {}
     var listId = todoList_().id, today = fmt_(now, 'yyyy-MM-dd');
-    [0, 1].forEach(function (i) {
+    [1].forEach(function (i) {
       var day = new Date(now.getTime() + i * 864e5), ds = fmt_(day, 'yyyy-MM-dd'), b = binsFor_(ds);
       (b && b.types || []).forEach(function (type) {
         var k = ds + '|' + type;

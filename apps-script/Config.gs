@@ -47,7 +47,7 @@ var CONFIG = {
 
   // ---- To-Do-Liste: Name der Liste in Google Tasks (wird bei Bedarf angelegt).
   TODO_LIST: 'To-Do',
-  // Müll automatisch als To-Do (am Tag vor der Abholung, braucht bins und todo).
+  // Müll automatisch als To-Do (immer am Tag vor der Abholung, braucht bins und todo).
   // Zeile löschen = diese Art nicht. BIN_TODO: {} schaltet es ganz ab.
   BIN_TODO: {
     grau: 'Schwarze Tonne rausstellen',
@@ -56,6 +56,8 @@ var CONFIG = {
     sperr: 'Sperrmüll rausstellen',
     problem: 'Problemabfall zur Sammelstelle bringen'
   },
+  // Gong + Hinweis am Board am Vortag der Abholung um diese Uhrzeit. '' = aus.
+  BIN_REMIND_AT: '18:00',
 
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail von Erikas Google-Kalender (für dich freigegeben)
