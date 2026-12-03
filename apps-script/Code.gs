@@ -44,7 +44,7 @@ function getBoardData(key) {
   out.theme = prop_('THEME') || 'original';
   out.soundOff = prop_('SOUND_OFF') === '1';
   out.bgPhoto = CONFIG.BG_PHOTO || '';
-  section_(out, 'calendar', function () { return cached_('cal_v3', 300, getCalendar_); });
+  section_(out, 'calendar', function () { return cached_('cal_v4', 300, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
   section_(out, 'weather', function () { return cached_('wx', 900, getWeather_); });
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
@@ -120,7 +120,7 @@ function findEvent_(ref) {
 }
 
 function done_(key) {
-  CacheService.getScriptCache().remove('cal_v3');
+  CacheService.getScriptCache().remove('cal_v4');
   return getBoardData(key);
 }
 
@@ -209,13 +209,46 @@ function remindersOf_(ev) {
   return def === null || def < 0 ? [] : [def];
 }
 
+/**
+ * Popup reminders exactly as Google Calendar has them, including the calendar's
+ * default reminders ("useDefault"), which CalendarApp doesn't report. Needs the
+ * advanced "Calendar" service (appsscript.json). Returns null if it isn't there.
+ */
+function googleReminders_(cal, start, end) {
+  if (typeof Calendar === 'undefined' || !Calendar.Events) return null;
+  var map = {};
+  try {
+    var id = cal.getId(), defs = [];
+    try {
+      defs = (Calendar.CalendarList.get(id).defaultReminders || [])
+        .filter(function (r) { return r.method === 'popup'; }).map(function (r) { return r.minutes; });
+    } catch (e) {}
+    var token;
+    do {
+      var res = Calendar.Events.list(id, { timeMin: start.toISOString(), timeMax: end.toISOString(),
+                                            singleEvents: true, maxResults: 250, pageToken: token });
+      (res.items || []).forEach(function (it) {
+        if (!it.start || !it.start.dateTime) return;          // all-day: no chime
+        var r = it.reminders || {};
+        var mins = r.useDefault ? defs
+          : (r.overrides || []).filter(function (o) { return o.method === 'popup'; }).map(function (o) { return o.minutes; });
+        map[it.iCalUID + '|' + new Date(it.start.dateTime).getTime()] = mins.slice(0, 3);
+      });
+      token = res.nextPageToken;
+    } while (token);
+  } catch (e) { return null; }
+  return map;
+}
+
 function getCalendar_() {
   var start = startOfDay_(new Date());
   var end = new Date(start.getTime() + 7 * 864e5);
   var events = [];
   function add(cal, who) {
     if (!cal) return;
+    var g = googleReminders_(cal, start, end);
     cal.getEvents(start, end).forEach(function (ev) {
+      var gk = ev.getId() + '|' + ev.getStartTime().getTime();
       events.push({
         who: who,
         id: ev.getId(),
@@ -224,7 +257,7 @@ function getCalendar_() {
         start: ev.getStartTime().getTime(),
         end: ev.getEndTime().getTime(),
         allDay: ev.isAllDayEvent(),
-        rem: remindersOf_(ev)
+        rem: ev.isAllDayEvent() ? [] : (g && gk in g ? g[gk] : remindersOf_(ev))
       });
     });
   }
