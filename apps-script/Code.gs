@@ -50,7 +50,7 @@ function getBoardData(key) {
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
   section_(out, 'f1', function () { return on('f1') ? cached_('f1', 21600, getF1_) : null; });
   section_(out, 'bus', function () { return on('bus') ? cached_('bus', 60, getBus_) : null; });
-  section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5'), 900, getFuel_) : null; });
+  section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5') + '_' + (CONFIG.FUEL_SHOW || 3) + '_' + (CONFIG.FUEL_ALWAYS_SHOW || []).join(',').slice(0, 80), 900, getFuel_) : null; });
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
   return out;
