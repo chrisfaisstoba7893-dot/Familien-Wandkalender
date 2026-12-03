@@ -101,7 +101,7 @@
       <div id="binsTonight"></div>
       <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden">
         <div class="row" style="justify-content: space-between; align-items: center"><div id="todayLabel" class="label">HEUTE</div><span id="sound"></span></div>
-        <div id="todayWrap" style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column"><div id="today" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px"></div><div id="todayMore" style="display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none; background: linear-gradient(rgba(28,26,46,0), rgba(28,26,46,.95)); color: #C9B37E; font-size: 15px; text-align: center; padding-top: 22px; box-sizing: border-box">▾ weitere Termine – nach oben wischen</div></div>
+        <div id="todayWrap" style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column"><div id="today" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px"></div><div id="todayMore" style="display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 52px; cursor: pointer; background: linear-gradient(rgba(28,26,46,0), rgba(28,26,46,.97) 55%); color: #E8C66A; font-size: 17px; text-align: center; padding-top: 24px; box-sizing: border-box">▾ weitere Termine – wischen oder hier tippen</div></div>
       </div>
       <div id="todo" class="box" style="display: none"></div>
     </section>
@@ -1088,6 +1088,12 @@ $('week').addEventListener('click', function (e) {
   if (r) openAdd(Number(r.getAttribute('data-off')));
 });
 $('today').addEventListener('scroll', function () { LAST_TOUCH = Date.now(); todayHint(); });
+$('todayMore').addEventListener('click', function (e) {
+  e.stopPropagation();
+  var tl = $('today'); tl.scrollTop = Math.min(tl.scrollHeight, tl.scrollTop + tl.clientHeight - 40); todayHint();
+});
+// Tipp auf HEUTE springt wieder nach oben.
+$('todayLabel').addEventListener('click', function () { $('today').scrollTop = 0; todayHint(); });
 $('today').addEventListener('click', function (e) { if (!tapEvent(e, this)) openAdd(0); });
 setInterval(render, 15000);
 setInterval(load, REFRESH_MS);
