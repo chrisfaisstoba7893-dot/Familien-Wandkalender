@@ -43,6 +43,7 @@ function getBoardData(key) {
   out.night = nightSettings_();
   out.theme = prop_('THEME') || 'original';
   out.soundOff = prop_('SOUND_OFF') === '1';
+  out.dimMin = Number(prop_('DIM_MIN') || 0);
   out.bgPhoto = CONFIG.BG_PHOTO || '';
   section_(out, 'calendar', function () { return cached_('cal_v4', 300, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
@@ -166,8 +167,9 @@ function nightSettings_() {
   };
 }
 
-function setNight(key, from, to, off, theme, soundOff) {
+function setNight(key, from, to, off, theme, soundOff, dimMin) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  if ([0, 5, 15, 30, 60].indexOf(Number(dimMin)) !== -1) setProp_('DIM_MIN', String(Number(dimMin)));
   if (soundOff === true || soundOff === false) setProp_('SOUND_OFF', soundOff ? '1' : '0');
   if (theme && /^[a-z]{2,20}$/.test(theme)) setProp_('THEME', theme);
   var ok = function (t) { return /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || '')); };
@@ -186,7 +188,7 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action === 'update') out = updateEvent(body.k, body.ref, body.event);
     else if (body.action === 'delete') out = deleteEvent(body.k, body.ref);
-    else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff);
+    else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin);
     else out = addEvent(body.k, body.event);
   } catch (err) { out = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);

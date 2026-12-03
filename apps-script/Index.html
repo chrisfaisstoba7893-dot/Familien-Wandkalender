@@ -43,6 +43,7 @@
   .addbtn { width: 40px; height: 40px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 28px; line-height: 40px; padding: 0; cursor: pointer; }
   .wk, #today, .chip, .ev { cursor: pointer; }
   #clock { cursor: pointer; }
+  #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
   #remind .rbox { width: 820px; background: #23203A; border: 2px solid #C9A44C; border-radius: 22px; padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #sound { font-size: 15px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
@@ -67,6 +68,7 @@
 </head>
 <body>
 <div id="stage">
+  <div id="dim"></div>
 
   <div id="day">
     <section class="col-l">
@@ -613,7 +615,7 @@ function sendBoard(fn, args, btn, label) {
     r[fn].apply(r, [BOARD_KEY].concat(args));
   } else if (API_URL) {
     var body = { k: BOARD_KEY, action: { addEvent: 'add', updateEvent: 'update', deleteEvent: 'delete', setNight: 'night' }[fn] };
-    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; body.soundOff = args[4]; }
+    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; body.soundOff = args[4]; body.dimMin = args[5]; }
     else if (fn === 'addEvent') body.event = args[0]; else { body.ref = args[0]; body.event = args[1]; }
     fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
@@ -656,12 +658,13 @@ function openDay(off) {
 function openNight() {
   if ($('addSheet')) return;
   var n = (DATA && DATA.night) || { from: '00:30', to: '05:00', off: false };
-  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME, soundOff: !!(DATA && DATA.soundOff) };
+  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME, soundOff: !!(DATA && DATA.soundOff), dimMin: (DATA && DATA.dimMin) || 0 };
   var el = document.createElement('div');
   el.id = 'addSheet';
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
     '<h3>Einstellungen</h3>' +
     '<div><div class="lbl">HINTERGRUND</div><div id="thList" class="opts"></div></div>' +
+    '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div id="dimList" class="opts"></div></div>' +
     '<div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
     '<div class="lbl" style="margin-bottom: -8px">RUHEZEIT</div>' +
     '<p class="note">In dieser Zeit zeigt das Board nur Uhr und Mond.</p>' +
@@ -679,6 +682,11 @@ function openNight() {
     $('nOff').className = 'opt' + (ADD.off ? ' on' : '');
     $('nFrom').disabled = $('nTo').disabled = ADD.off;
     $('nFrom').style.opacity = $('nTo').style.opacity = ADD.off ? '.4' : '1';
+    $('dimList').innerHTML = [[0, 'Nie'], [5, '5 Min'], [15, '15 Min'], [30, '30 Min'], [60, '1 Std']].map(function (o) {
+      return '<button class="opt' + (ADD.dimMin === o[0] ? ' on' : '') + '" data-dim="' + o[0] + '">' + o[1] + '</button>';
+    }).join('');
+    var ds = $('dimList').querySelectorAll('button');
+    for (var k = 0; k < ds.length; k++) ds[k].onclick = function () { ADD.dimMin = Number(this.getAttribute('data-dim')); draw(); };
     $('sOn').className = 'opt' + (ADD.soundOff ? '' : ' on'); $('sOff').className = 'opt' + (ADD.soundOff ? ' on' : '');
     $('thList').innerHTML = Object.keys(THEMES).filter(function (k) { return k !== 'foto' || (DATA && DATA.bgPhoto); }).map(function (k) {
       return '<button class="opt' + (ADD.theme === k ? ' on' : '') + '" data-th="' + k + '">' + THEMES[k].name + '</button>';
@@ -696,8 +704,8 @@ function openNight() {
     var f = $('nFrom').value, t = $('nTo').value;
     if (!ADD.off && (!f || !t)) { $('addMsg').textContent = 'Bitte beide Uhrzeiten wählen.'; return; }
     if (!ADD.off && f === t) { $('addMsg').textContent = 'Beginn und Ende dürfen nicht gleich sein.'; return; }
-    if (DATA) { DATA.theme = ADD.theme; DATA.soundOff = ADD.soundOff; }
-    sendBoard('setNight', [f, t, ADD.off, ADD.theme, ADD.soundOff], $('addSave'), 'Speichern');
+    if (DATA) { DATA.theme = ADD.theme; DATA.soundOff = ADD.soundOff; DATA.dimMin = ADD.dimMin; }
+    sendBoard('setNight', [f, t, ADD.off, ADD.theme, ADD.soundOff, ADD.dimMin], $('addSave'), 'Speichern');
   };
   draw();
 }
@@ -727,7 +735,7 @@ function chime() {
   try {
     if (AUDIO.state === 'suspended') AUDIO.resume();
     var t0 = AUDIO.currentTime + 0.05;
-    [0, 2.6].forEach(function (rep) {
+    [0, 2.6, 5.2].forEach(function (rep) {
       [[784, 0], [1047, 0.32], [1319, 0.64]].forEach(function (n) {
         var o = AUDIO.createOscillator(), g = AUDIO.createGain(), t = t0 + rep + n[1];
         o.type = 'sine'; o.frequency.value = n[0];
@@ -766,10 +774,36 @@ function showReminder(e, m) {
   el.onclick = function () { el.parentNode && el.parentNode.removeChild(el); };
   setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 10 * 60000);
   WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
+  LAST_TOUCH = Date.now(); setDim(false);
   chime();
 }
 document.addEventListener('touchend', unlockAudio, true);
 document.addEventListener('click', unlockAudio, true);
+
+
+// ------------------------------------------------------------ display abdunkeln
+// Das Board wird nach DATA.dimMin Minuten ohne Berührung schwarz und bei Berührung oder
+// einer Erinnerung sofort wieder hell. (Ein gesperrtes iPad kann eine Webseite nicht wecken.)
+var LAST_TOUCH = Date.now(), DIMMED = false;
+function setDim(on) {
+  DIMMED = on;
+  var d = $('dim'); if (d) d.style.display = on ? 'block' : 'none';
+}
+function checkDim() {
+  var m = DATA && DATA.dimMin;
+  if (!m || $('addSheet') || $('remind')) { if (DIMMED) setDim(false); return; }
+  if (!DIMMED && Date.now() - LAST_TOUCH > m * 60000) setDim(true);
+}
+function touched(e) {
+  LAST_TOUCH = Date.now();
+  if (DIMMED) {           // erster Tipp weckt nur, löst nichts aus
+    setDim(false);
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+  }
+}
+document.addEventListener('click', touched, true);
+document.addEventListener('touchstart', function () { LAST_TOUCH = Date.now(); }, true);
+setInterval(checkDim, 10000);
 
 // ------------------------------------------------------------ night mode
 var starsMade = false;
@@ -895,7 +929,7 @@ $('today').addEventListener('click', function (e) { if (!tapEvent(e, this)) open
 setInterval(render, 15000);
 setInterval(load, REFRESH_MS);
 // iPad aus dem Ruhezustand: sofort Uhr und Daten auffrischen.
-document.addEventListener('visibilitychange', function () { if (!document.hidden) { render(); load(); } });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { LAST_TOUCH = Date.now(); setDim(false); render(); load(); } });
 window.addEventListener('pageshow', function () { render(); load(); });
 // Reload the whole page once a night to clear memory on the old tablet.
 // Kein nächtliches Neuladen: In Googles Rahmen kann location.reload() eine leere Seite hinterlassen.
