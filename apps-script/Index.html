@@ -82,6 +82,17 @@
   .titem.ok .tt { text-decoration: line-through; color: #8C86A8; }
   #todo .tmore { font-size: 17px; color: #C9B37E; cursor: pointer; padding-top: 2px; }
   #todoAll .titem { border-bottom: 1px solid #3A3558; }
+  #fuelAll .fbox { width: min(820px, 92%); max-height: 88%; box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 18px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; }
+  #fuelAll .ftab { font: inherit; font-size: 20px; padding: 10px 20px; border-radius: 999px; border: 1px solid #4A4466; background: transparent; color: #DCD6F0; cursor: pointer; }
+  #fuelAll .ftab.on { background: #F1E6CC; color: #1C1A2E; border-color: #F1E6CC; }
+  #fuelAll .frow { display: flex; align-items: center; gap: 16px; padding: 12px 4px; border-bottom: 1px solid #3A3558; }
+  #fuelAll .frow.closed { opacity: .5; }
+  #fuelAll .fname { flex: 1; min-width: 0; }
+  #fuelAll .fname > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #fuelAll .fp { font-size: 34px; color: #F3E9D2; white-space: nowrap; }
+  #fuelAll .fbest { font-family: 'EB Garamond', Georgia, serif; font-size: 14px; color: #1C1A2E; background: #8FC79A; border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+  #fuelAll .fclose { font: inherit; font-size: 20px; padding: 12px 22px; border-radius: 10px; border: 0; background: #C9A44C; color: #1C1A2E; font-weight: 600; cursor: pointer; }
+  #diesel { cursor: pointer; }
   #today::-webkit-scrollbar { display: none; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
@@ -1054,6 +1065,7 @@ function setDim(on) {
 function checkDim() {
   var m = DATA && DATA.dimMin;
   if ($('todoAll') && Date.now() - LAST_TOUCH > 5 * 60000) closeTodoAll();
+  if ($('fuelAll') && Date.now() - LAST_TOUCH > 5 * 60000) closeFuelAll();
   if (!m || $('addSheet') || $('remind')) { if (DIMMED) setDim(false); return; }
   if (!DIMMED && Date.now() - LAST_TOUCH > m * 60000) setDim(true);
 }
@@ -1194,6 +1206,61 @@ function todoCall(fn, args, ok, fail) {
 }
 
 
+// ------------------------------------------------------------ alle tankstellen (auf spritpreis tippen)
+var FUEL_TYPES = [['e5', 'Super'], ['e10', 'Super E10'], ['diesel', 'Diesel']];
+var FUEL_ALL = null, FUEL_SEL = null;
+function openFuelAll() {
+  if ($('fuelAll')) return;
+  var el = document.createElement('div');
+  el.id = 'fuelAll';
+  el.style.cssText = 'position: absolute; inset: 0; z-index: 19; background: rgba(10, 8, 22, .72); display: flex; align-items: center; justify-content: center';
+  $('stage').appendChild(el);
+  el.addEventListener('click', function (e) { if (e.target === el) closeFuelAll(); });
+  FUEL_SEL = FUEL_SEL || (FUEL_ALL && FUEL_ALL.type) || 'e5';
+  drawFuelAll('Preise werden geladen …');
+  var ok = function (d) { FUEL_ALL = d; if (!FUEL_SEL || FUEL_TYPES.every(function (t) { return t[0] !== FUEL_SEL; })) FUEL_SEL = d.type || 'e5'; drawFuelAll(); };
+  var bad = function (m) { drawFuelAll(m || 'Preise konnten nicht geladen werden.'); };
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { bad(e && e.message); }).getFuelList(BOARD_KEY);
+  } else if (API_URL) {
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: BOARD_KEY, fn: 'getFuelList', args: [] }) })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d && d.error) bad(d.error); else ok(d); }).catch(function () { bad(); });
+  } else bad('Keine Verbindung.');
+}
+function closeFuelAll() { var el = $('fuelAll'); if (el) el.parentNode.removeChild(el); }
+function drawFuelAll(msg) {
+  var el = $('fuelAll'); if (!el) return;
+  var d = FUEL_ALL, t = FUEL_SEL || 'e5', rows = '';
+  if (!msg && d) {
+    var list = (d.stations || []).slice().sort(function (a, b) {
+      if (a[t] == null || b[t] == null) return (a[t] == null) - (b[t] == null) || a.km - b.km;
+      return (b.open - a.open) || a[t] - b[t] || a.km - b.km;
+    });
+    var best = list.filter(function (s) { return s.open && s[t] != null; })[0];
+    rows = list.map(function (s) {
+      var p = s[t], cheap = best && s === best;
+      return '<div class="frow' + (s.open ? '' : ' closed') + '">' +
+        '<div class="fname"><div style="font-size: 24px; color: #F3E9D2">' + esc(s.name) + (s.pinned ? ' <span style="color: #C9A44C">★</span>' : '') +
+          (cheap ? ' <span class="fbest">günstigste</span>' : '') + '</div>' +
+          '<div class="muted" style="font-size: 16px">' + esc(s.street) + (s.place ? ', ' + esc(s.place) : '') + ' · ' + String(s.km).replace('.', ',') + ' km' +
+          (s.open ? '' : ' · <span style="color: #D9574C">geschlossen</span>') + '</div></div>' +
+        '<div class="cz fp">' + (p != null ? euro(p) : '<span class="muted" style="font-size: 18px">kein Preis</span>') + '</div></div>';
+    }).join('') || '<div class="muted" style="font-size: 20px">Keine Tankstellen gefunden.</div>';
+  }
+  el.innerHTML = '<div class="fbox">' +
+    '<div class="row" style="align-items: baseline; gap: 12px; flex-wrap: wrap"><span class="cz" style="font-size: 26px; color: #F3E9D2">Tankstellen</span>' +
+      '<span class="muted" style="font-size: 17px">im Umkreis von ' + ((d && d.radius) || 10) + ' km' + (d && d.time ? ' · Stand ' + hm(d.time) + ' Uhr' : '') + '</span></div>' +
+    '<div class="opts" style="display: flex; gap: 8px">' + FUEL_TYPES.map(function (x) {
+      return '<button class="ftab' + (x[0] === t ? ' on' : '') + '" data-ft="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div id="fuelAllList" style="overflow: auto; min-height: 0; -webkit-overflow-scrolling: touch">' + (msg ? '<div class="muted" style="font-size: 20px; padding: 20px 0">' + esc(msg) + '</div>' : rows) + '</div>' +
+    '<div class="row" style="justify-content: space-between; align-items: center; gap: 12px"><span class="muted" style="font-size: 14px">Quelle: Tankerkönig / MTS-K · ★ = Lieblingstankstelle</span>' +
+      '<button id="fuelAllClose" class="fclose">Schließen</button></div></div>';
+  $('fuelAllClose').onclick = closeFuelAll;
+  var bs = el.querySelectorAll('[data-ft]');
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { FUEL_SEL = this.getAttribute('data-ft'); drawFuelAll(msg); };
+}
+
 // ------------------------------------------------------------ müll (symbole wie im abfallkalender)
 var BIN_STYLE = {
   grau:  { name: 'Restmüll',    icon: 'tonne', color: '#5E5E66', tint: '#E3E3E8' },
@@ -1329,6 +1396,7 @@ window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 fit(); battery(); render(); applyArt(); load(); soundLabel();
 $('sound').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); openNight(); });
+$('diesel').addEventListener('click', function (e) { e.stopPropagation(); openFuelAll(); });
 $('addBtn').onclick = function (e) { e.stopPropagation(); openAdd(0); };
 $('clock').addEventListener('click', openNight);
 $('night').addEventListener('click', function () { WAKE_UNTIL = Date.now() + 5 * 60000; render(); });

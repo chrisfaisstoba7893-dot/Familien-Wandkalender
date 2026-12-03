@@ -325,7 +325,7 @@ function testBinTodos() {
 }
 
 /** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
-var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo };
+var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo, getFuelList: getFuelList };
 
 function section_(out, name, fn) {
   try { out[name] = fn(); } catch (err) { out[name] = null; out.errors[name] = String(err && err.message || err); }
@@ -910,6 +910,34 @@ function tankerkoenigList_(type) {
   var j = JSON.parse(res.getContentText());
   if (!j.ok) throw new Error('Tankerkönig: ' + (j.message || 'unknown error'));
   return j.stations || [];
+}
+
+/**
+ * Alle Tankstellen im Umkreis (CONFIG.FUEL_RADIUS_KM, Standard 10 km) mit Super E5, E10 und Diesel.
+ * Am Board: auf die Spritpreise tippen. Eine Abfrage für alle Sorten, 5 Minuten zwischengespeichert.
+ */
+function getFuelList(key) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  if (!prop_('TANKERKOENIG_KEY')) return { missingKey: true, stations: [] };
+  return cached_('fuelall_v1', 300, function () {
+    var key2 = prop_('TANKERKOENIG_KEY'), rad = Math.min(25, CONFIG.FUEL_RADIUS_KM || 10);
+    var url = TK_BASE + '?lat=' + CONFIG.FUEL_LAT + '&lng=' + CONFIG.FUEL_LON + '&rad=' + rad +
+      '&sort=dist&type=all&apikey=' + encodeURIComponent(key2);
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (res.getResponseCode() >= 300) throw new Error('Tankerkönig HTTP ' + res.getResponseCode());
+    var j = JSON.parse(res.getContentText());
+    if (!j.ok) throw new Error('Tankerkönig: ' + (j.message || 'Fehler'));
+    var pin = CONFIG.FUEL_ALWAYS_SHOW || [];
+    var num = function (v) { return typeof v === 'number' && v > 0 ? v : null; };
+    return {
+      radius: rad, type: CONFIG.FUEL_TYPE || 'e5', time: Date.now(),
+      stations: (j.stations || []).map(function (s) {
+        return { name: s.brand || s.name, full: s.name, street: ((s.street || '') + ' ' + (s.houseNumber || '')).trim(),
+                 place: s.place || '', km: Math.round(Number(s.dist) * 10) / 10, open: !!s.isOpen,
+                 e5: num(s.e5), e10: num(s.e10), diesel: num(s.diesel), pinned: pin.indexOf(s.id) !== -1 };
+      })
+    };
+  });
 }
 
 function getFuel_() {
