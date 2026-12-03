@@ -381,7 +381,18 @@ function commuterIsOff_(day) {
 
 // ---------------------------------------------------------------- bins
 /** Pure: which bins go out on a given date (yyyy-mm-dd), or null. */
+var BIN_NAMES = { grau: 'Restmüll', gruen: 'Papier', gelb: 'Gelber Sack', sperr: 'Sperrmüll', bio: 'Biomüll' };
+
+/** Feste Abholtermine aus CONFIG.BIN_DATES ({'2026-01-05': ['gelb'], …}), z. B. aus dem Abfallkalender. */
+function binsFromDates_(dateStr) {
+  var t = (CONFIG.BIN_DATES || {})[dateStr];
+  if (!t || !t.length) return null;
+  var label = t.map(function (k) { return BIN_NAMES[k] || k; }).join(' & ');
+  return { types: t.slice(), label: label };
+}
+
 function binsFor_(dateStr) {
+  if (CONFIG.BIN_DATES && Object.keys(CONFIG.BIN_DATES).length) return binsFromDates_(dateStr);
   if (!CONFIG.BIN_DAY) return null;
   var moves = CONFIG.BIN_MOVES || {};
   // A collection moved away from this date?
@@ -414,11 +425,17 @@ function getBins_(now) {
     var b = binsFor_(ds);
     if (b) next = { date: ds, label: b.label };
   }
+  var week = {};
+  for (var j = 0; j < 8; j++) {
+    var dk = fmt_(new Date(now.getTime() + j * 864e5), 'yyyy-MM-dd'), bb = binsFor_(dk);
+    if (bb) week[dk] = bb;
+  }
   return {
     today: binsFor_(today),
     tonight: hour >= 17 ? binsFor_(tomorrow) : null,
     tomorrow: binsFor_(tomorrow),
-    next: next
+    next: next,
+    week: week
   };
 }
 

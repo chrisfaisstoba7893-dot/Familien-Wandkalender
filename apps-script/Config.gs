@@ -74,7 +74,12 @@ var CONFIG = {
   ALERT_SAVING_MIN: 7,
   DAY_OFF_WORDS: ['urlaub', 'frei', 'krank', 'feiertag'],
 
-  // ---- Müllabfuhr (ausgeschaltet)
+  // ---- Müllabfuhr: feste Termine aus dem Abfallkalender (grau = Restmüll, gruen = Papier,
+  // gelb = Gelber Sack, sperr = Sperrmüll, bio = Biomüll). Hat Vorrang vor BIN_DAY/BIN_CYCLE.
+  // Beispiel: BIN_DATES: { '2026-01-05': ['gelb'], '2026-01-08': ['grau'], '2026-01-12': ['gruen'] },
+  BIN_DATES: {},
+
+  // ---- Müllabfuhr nach Rhythmus (nur ohne BIN_DATES)
   BIN_DAY: 0,
   BIN_CYCLE: [],
   BIN_CYCLE_START: '2026-01-02',
