@@ -678,7 +678,8 @@ function openNight() {
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
     '<h3>Einstellungen</h3>' +
     '<div><div class="lbl">HINTERGRUND</div><div id="thList" class="opts"></div></div>' +
-    '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div id="dimList" class="opts"></div></div>' +
+    '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div class="opts" style="align-items: center"><span id="dimList" class="opts"></span>' +
+      '<span class="row" style="gap: 8px; align-items: center; color: #DCD6F0; font-size: 18px">eigene: <input id="dimOwn" type="number" min="1" max="240" inputmode="numeric" style="width: 90px; font: inherit; font-size: 20px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2"> Min</span></div></div>' +
     '<div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
     '<div class="lbl" style="margin-bottom: -8px">RUHEZEIT</div>' +
     '<p class="note">In dieser Zeit zeigt das Board nur Uhr und Mond.</p>' +
@@ -696,6 +697,9 @@ function openNight() {
     $('nOff').className = 'opt' + (ADD.off ? ' on' : '');
     $('nFrom').disabled = $('nTo').disabled = ADD.off;
     $('nFrom').style.opacity = $('nTo').style.opacity = ADD.off ? '.4' : '1';
+    var preset = [0, 5, 15, 30, 60].indexOf(ADD.dimMin) !== -1;
+    if (document.activeElement !== $('dimOwn')) $('dimOwn').value = preset ? '' : ADD.dimMin;
+    $('dimOwn').style.borderColor = preset ? '#4A4466' : '#C9A44C';
     $('dimList').innerHTML = [[0, 'Nie'], [5, '5 Min'], [15, '15 Min'], [30, '30 Min'], [60, '1 Std']].map(function (o) {
       return '<button class="opt' + (ADD.dimMin === o[0] ? ' on' : '') + '" data-dim="' + o[0] + '">' + o[1] + '</button>';
     }).join('');
@@ -709,6 +713,10 @@ function openNight() {
     for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { ADD.theme = this.getAttribute('data-th'); applyTheme(ADD.theme); draw(); };
   };
   $('nOff').onclick = function () { ADD.off = !ADD.off; draw(); };
+  $('dimOwn').oninput = function () {
+    var v = Math.round(Number(this.value));
+    if (v >= 1 && v <= 240) { ADD.dimMin = v; draw(); }
+  };
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
   var cancel = function () { applyTheme(ADD.was); closeAdd(); };

@@ -169,7 +169,8 @@ function nightSettings_() {
 
 function setNight(key, from, to, off, theme, soundOff, dimMin) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  if ([0, 5, 15, 30, 60].indexOf(Number(dimMin)) !== -1) setProp_('DIM_MIN', String(Number(dimMin)));
+  var dm = Math.round(Number(dimMin));
+  if (dimMin !== undefined && dimMin !== null && dm >= 0 && dm <= 240) setProp_('DIM_MIN', String(dm));
   if (soundOff === true || soundOff === false) setProp_('SOUND_OFF', soundOff ? '1' : '0');
   if (theme && /^[a-z]{2,20}$/.test(theme)) setProp_('THEME', theme);
   var ok = function (t) { return /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || '')); };
