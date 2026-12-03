@@ -753,7 +753,9 @@ function openNight() {
     '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div class="opts" style="align-items: center"><span id="dimList" class="opts"></span>' +
       '<span class="row" style="gap: 8px; align-items: center; color: #DCD6F0; font-size: 18px">eigene: <input id="dimOwn" type="number" min="1" max="240" inputmode="numeric" style="width: 90px; font: inherit; font-size: 20px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2"> Min</span></div></div>' +
     '<div class="row" style="gap: 40px"><div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
-      '<div><div class="lbl">VORLESEN</div><div class="opts"><button class="opt" id="vOn">An</button><button class="opt" id="vOff">Aus</button></div></div></div>' +
+      '<div><div class="lbl">VORLESEN</div><div class="opts"><button class="opt" id="vOn">An</button><button class="opt" id="vOff">Aus</button></div></div>' +
+      '<div><div class="lbl">STIMME (NUR DIESES GERÄT)</div><div class="opts" style="align-items: center"><select id="vSel" style="font: inherit; font-size: 18px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; max-width: 260px"></select>' +
+      '<button class="opt" id="vTest">▶ Probe</button></div></div></div>' +
     '<div class="lbl" style="margin-bottom: -8px">RUHEZEIT</div>' +
     '<p class="note">In dieser Zeit zeigt das Board nur Uhr und Mond.</p>' +
     '<div class="row" style="gap: 12px; align-items: flex-end">' +
@@ -793,6 +795,23 @@ function openNight() {
   };
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
+  var fillVoices = function () {
+    var vs = germanVoices().sort(function (x, y) { return voiceScore(y) - voiceScore(x); }), cur = germanVoice();
+    $('vSel').innerHTML = vs.length ? vs.map(function (v) {
+      return '<option value="' + esc(v.name) + '"' + (cur && cur.name === v.name ? ' selected' : '') + '>' + esc(v.name) + (NOVELTY.test(v.name) ? ' (Spaß)' : '') + '</option>';
+    }).join('') : '<option>keine deutsche Stimme</option>';
+  };
+  fillVoices();
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { if ($('vSel')) fillVoices(); };
+  $('vSel').onchange = function () { try { localStorage.setItem('voice', this.value); } catch (e) {} };
+  $('vTest').onclick = function () {
+    unlockAudio();
+    if (!window.speechSynthesis) return;
+    try { localStorage.setItem('voice', $('vSel').value); } catch (e) {}
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance('Erinnerung: Zahnarzt. Um 10 Uhr 30, in 30 Minuten.'), v = germanVoice();
+    u.lang = 'de-DE'; if (v) u.voice = v; u.rate = 0.95; speechSynthesis.speak(u);
+  };
   $('vOn').onclick = function () { ADD.speakOff = false; draw(); };
   $('vOff').onclick = function () { ADD.speakOff = true; draw(); };
   var cancel = function () { applyTheme(ADD.was); closeAdd(); };
@@ -875,9 +894,28 @@ function unlockSpeech() {
   if (SPEECH_OK || !window.speechSynthesis) return;
   try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); SPEECH_OK = true; } catch (e) {}
 }
-function germanVoice() {
+// Beste deutsche Stimme: die am Gerät gewählte (Einstellungen → Stimme), sonst automatisch.
+// Spaß-Stimmen von Apple (Eddy, Grandma, Rocko …) werden übersprungen, "Erweitert/Premium" bevorzugt.
+var NOVELTY = /eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy/i;
+function germanVoices() {
   var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-  return vs.filter(function (v) { return /^de/i.test(v.lang); }).sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); })[0] || null;
+  return vs.filter(function (v) { return /^de/i.test(v.lang); });
+}
+function voiceScore(v) {
+  var n = v.name || '', sc = 0;
+  if (NOVELTY.test(n)) sc -= 100;
+  if (/premium/i.test(n)) sc += 40;
+  if (/enhanced|erweitert|neural|natural|online/i.test(n)) sc += 30;
+  if (/google/i.test(n)) sc += 25;
+  if (/anna|petra|helena|markus|yannick|martin|viktor|katja|conrad|amala|seraphina|florian|vicki/i.test(n)) sc += 15;
+  if (/^de[-_]DE/i.test(v.lang)) sc += 5;
+  return sc;
+}
+function germanVoice() {
+  var vs = germanVoices(), want = null;
+  try { want = localStorage.getItem('voice'); } catch (e) {}
+  if (want) { var hit = vs.filter(function (v) { return v.name === want; })[0]; if (hit) return hit; }
+  return vs.slice().sort(function (a, b) { return voiceScore(b) - voiceScore(a); })[0] || null;
 }
 function speak(text) {
   if (!window.speechSynthesis || !text || (DATA && (DATA.soundOff || DATA.speakOff))) return;
