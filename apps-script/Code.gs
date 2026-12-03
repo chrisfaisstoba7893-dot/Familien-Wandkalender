@@ -49,7 +49,7 @@ function getBoardData(key, fresh) {
   out.binRemindAt = CONFIG.BIN_REMIND_AT === undefined ? '18:00' : (CONFIG.BIN_REMIND_AT || '');
   out.binTodo = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : (CONFIG.BIN_TODO || {});
   out.bgPhoto = CONFIG.BG_PHOTO || '';
-  section_(out, 'calendar', function () { return cached_('cal_v4', 55, getCalendar_); });
+  section_(out, 'calendar', function () { return cached_('cal_v4', 25, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
   section_(out, 'weather', function () { return cached_('wx', 900, getWeather_); });
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
@@ -59,7 +59,7 @@ function getBoardData(key, fresh) {
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
   if (on('todo') && on('bins') && typeof Tasks !== 'undefined') { try { syncBinTodos_(now, false); } catch (e) { out.errors.binTodos = String(e); } }
-  section_(out, 'todos', function () { return on('todo') && typeof Tasks !== 'undefined' ? cached_('todo_v1', 60, getTodos_) : null; });
+  section_(out, 'todos', function () { return on('todo') && typeof Tasks !== 'undefined' ? cached_('todo_v1', 25, getTodos_) : null; });
   return out;
 }
 

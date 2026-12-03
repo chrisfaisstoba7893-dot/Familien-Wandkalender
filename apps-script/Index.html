@@ -198,7 +198,7 @@ function applyNight() {
   if (f !== null && t !== null) { NIGHT_FROM = f; NIGHT_TO = t; }
 }
 function nextDayOffset(m) { return NIGHT_FROM > NIGHT_TO && m >= NIGHT_FROM ? 864e5 : 0; }
-var REFRESH_MS = 60000;
+var REFRESH_MS = 30000;   // alle 30 Sekunden frische Daten (Kalender, To-Do) – auf allen Geräten gleich
 
 // Background artwork (made with Higgsfield, see docs/design.md). Swap any of these for your own:
 // point ASSET_BASE at your own copy, or replace a single URL. Leave one '' to use plain colours.
