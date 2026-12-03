@@ -22,11 +22,10 @@
   .parch { background-color: #F1E6CC; background-size: cover; background-position: center; color: #2A2118; }
   .ev { display: flex; gap: 16px; align-items: center; padding: 9px 18px; border-radius: 12px; }
   /* Termin läuft gerade: rot blinkend */
-  .ev.live { position: relative; box-shadow: 0 0 0 3px #D0312D; animation: liveRing 1.2s ease-in-out infinite; }
+  .ev.live { position: relative; }
   .ev.live::after { content: ''; position: absolute; inset: 0; border-radius: 12px; background: #D0312D; pointer-events: none; animation: liveFill 1.2s ease-in-out infinite; }
   .ev.live > * { position: relative; z-index: 1; }
-  @keyframes liveFill { 0%, 100% { opacity: .08; } 50% { opacity: .42; } }
-  @keyframes liveRing { 0%, 100% { box-shadow: 0 0 0 3px rgba(208,49,45,.45); } 50% { box-shadow: 0 0 0 4px #E2362F, 0 0 22px rgba(226,54,47,.75); } }
+  @keyframes liveFill { 0%, 100% { opacity: .05; } 50% { opacity: .5; } }
   .ev .t { font-size: 28px; font-weight: 500; line-height: 1.15; }
   .ev .w { font-size: 18px; color: #5C4A33; }
   .ev .time { font-family: Cinzel, serif; font-size: 26px; }
