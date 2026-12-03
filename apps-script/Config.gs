@@ -33,6 +33,10 @@ var CONFIG = {
   NIGHT_FROM: '00:30',
   NIGHT_TO: '05:00',
 
+  // ---- Eigenes Hintergrundfoto (optional): öffentliche Bild-Adresse, dann am Board
+  // unter Einstellungen „Eigenes Foto“ wählen. Leer lassen, wenn nicht gebraucht.
+  BG_PHOTO: '',
+
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)
   FAMILY_CALENDAR: '',     // E-Mail oder Name des Familienkalenders (für dich freigegeben)
