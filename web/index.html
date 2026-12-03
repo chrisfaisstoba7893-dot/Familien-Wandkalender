@@ -40,14 +40,15 @@
   /* ---- Hochformat (Tablet/Handy hochkant): alles untereinander ---- */
   body.portrait #day { width: 800px; flex-direction: column; gap: 18px; padding: 26px 26px; }
   #top { display: contents; }                 /* Querformat: wie bisher untereinander */
-  body.portrait .col-l { width: auto; flex: 0 1 auto; min-height: 0; }   /* nur so hoch wie nötig */
+  body.portrait .col-l { width: auto; flex: 0 0 auto; min-height: 0; max-height: 44%; }   /* nur so hoch wie nötig, höchstens 44 % */
+  body.portrait #todayBox { min-height: 150px; }
   body.portrait #top { display: flex; align-items: flex-end; gap: 24px; }
   body.portrait #clockBox { flex: none; }
   body.portrait #battery { display: none; }
   body.portrait #date { letter-spacing: .2em !important; font-size: 15px !important; }
   body.portrait #weather { flex: 1; grid-template-columns: 1fr !important; }
   body.portrait #clock { font-size: 150px !important; margin: 14px 0 2px !important; }
-  body.portrait .col-r { flex: 1 0 auto; min-height: 56%; }               /* Rest bekommt die Woche */
+  body.portrait .col-r { flex: 1 1 0; min-height: 0; }                     /* Rest bekommt die Woche */
   body.portrait #todo { flex: 1 1 0; min-width: 0; }
   body.portrait #diesel { flex: 1 1 0; min-width: 0; }
   body.portrait #diesel .fprice { font-size: 54px !important; }
@@ -123,7 +124,7 @@
       </div>
       <div id="drive"></div>
       <div id="binsTonight"></div>
-      <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden">
+      <div id="todayBox" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden">
         <div class="row" style="justify-content: space-between; align-items: center"><div id="todayLabel" class="label">HEUTE</div><span id="sound"></span></div>
         <div id="todayWrap" style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column"><div id="today" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px"></div><div id="todayMore" style="display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 52px; cursor: pointer; background: linear-gradient(rgba(28,26,46,0), rgba(28,26,46,.97) 55%); color: #E8C66A; font-size: 17px; text-align: center; padding-top: 24px; box-sizing: border-box">▾ weitere Termine – wischen oder hier tippen</div></div>
       </div>
