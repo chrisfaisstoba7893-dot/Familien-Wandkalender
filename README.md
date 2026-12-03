@@ -9,7 +9,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Uhr, Datum und Wetter** (Open-Meteo), komplett auf Deutsch
 - **Heute und die Woche** aus bis zu drei Google-Kalendern, jede Person mit eigener Farbe und eigenem Symbol (z. B. König, Dame, Haus)
 - **Termine am Board bedienen:** ＋ oder auf einen Tag tippen für einen neuen Termin; auf einen Termin tippen zum Ändern oder Löschen. Freies Datum, Uhrzeit von–bis (auch über Mitternacht), ganztägig und mehrtägig. Serientermine bleiben Google Kalender vorbehalten.
-- **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt. Antippen zeigt alle Tankstellen im Umkreis (10 km) mit Super, Super E10 und Diesel
+- **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt. Antippen zeigt alle Tankstellen im Umkreis (10 km) mit Super, Bio-Benzin (E10) und Diesel
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
