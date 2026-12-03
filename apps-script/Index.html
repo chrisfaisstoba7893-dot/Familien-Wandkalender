@@ -43,10 +43,13 @@
   .addbtn { width: 40px; height: 40px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 28px; line-height: 40px; padding: 0; cursor: pointer; }
   .wk, #today, .chip, .ev { cursor: pointer; }
   #clock { cursor: pointer; }
-  #todo { padding: 14px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
+  #todo { padding: 10px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 2px; }
   #todo .th { display: flex; align-items: center; gap: 10px; }
-  #todo .tplus { margin-left: auto; width: 38px; height: 38px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 26px; line-height: 38px; padding: 0; cursor: pointer; }
-  .titem { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 22px; color: #F3E9D2; }
+  #todo .tplus { margin-left: auto; width: 34px; height: 34px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 24px; line-height: 34px; padding: 0; cursor: pointer; }
+  .titem { display: flex; align-items: center; gap: 12px; padding: 4px 0; font-size: 22px; color: #F3E9D2; }
+  #todo .titem { padding: 1px 0; font-size: 21px; line-height: 1.25; }
+  #todo .titem .tb { width: 24px; height: 24px; }
+  #todo .th { margin-bottom: 2px; }
   .titem .tb { width: 28px; height: 28px; flex: none; border-radius: 999px; border: 2px solid #A9A2C6; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .titem .tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .titem.ok .tb { background: #C9A44C; border-color: #C9A44C; }
@@ -322,10 +325,10 @@ function render() {
   renderF1(now);
   renderWeek(now);
   fitWeek();
-  renderTodo();
   if ($('todoAll') && !$('addSheet')) drawTodoAll();
   renderBus(now);
   renderDiesel();
+  renderTodo();   // nach den Spritpreisen: gleiche Höhe
   parchBg();
 }
 
@@ -838,13 +841,25 @@ function renderTodo() {
   if (!el) return;
   if (!list) { el.style.display = 'none'; return; }
   el.style.display = 'flex';
-  el.innerHTML = '<div class="th"><span class="label">TO-DO</span><span class="muted" style="font-size: 15px">' +
-      (list.length ? list.length + ' offen' : 'alles erledigt') + '</span><button class="tplus" id="todoAdd" aria-label="To-Do eintragen">+</button></div>' +
-    list.slice(0, TODO_SHOW).map(todoRow).join('') +
-    (list.length > TODO_SHOW ? '<div class="tmore" id="todoMore">+ ' + (list.length - TODO_SHOW) + ' weitere · alle anzeigen</div>' : '') +
-    (list.length ? '' : '<div class="muted" style="font-size: 18px; padding: 4px 0">Nichts zu tun. Mit + etwas eintragen.</div>');
+  // Gleiche Höhe wie die Spritpreis-Kachel; es werden so viele To-Dos gezeigt, wie hineinpassen.
+  var fuel = $('diesel'), h = fuel && fuel.offsetHeight > 40 ? fuel.offsetHeight : 0;
+  el.style.height = h ? h + 'px' : '';
+  el.style.boxSizing = 'border-box';
+  el.style.overflow = 'hidden';
+  var draw = function (n) {
+    var more = list.length - n;
+    el.innerHTML = '<div class="th"><span class="label">TO-DO</span><span class="muted" style="font-size: 15px">' +
+        (list.length ? list.length + ' offen' : 'alles erledigt') + '</span>' +
+        (more > 0 ? '<span class="tmore" id="todoMore" style="padding: 0; margin-left: 6px">· alle anzeigen</span>' : '') +
+        '<button class="tplus" id="todoAdd" aria-label="To-Do eintragen">+</button></div>' +
+      list.slice(0, n).map(todoRow).join('') +
+      (list.length ? '' : '<div class="muted" style="font-size: 18px; padding: 2px 0">Nichts zu tun. Mit + etwas eintragen.</div>');
+  };
+  var n = Math.min(list.length, TODO_SHOW);
+  draw(n);
+  while (h && n > 0 && el.scrollHeight > el.clientHeight + 1) { n--; draw(n); }
   $('todoAdd').onclick = function (e) { e.stopPropagation(); todoForm(null); };
-  if ($('todoMore')) $('todoMore').onclick = openTodoAll;
+  if ($('todoMore')) $('todoMore').onclick = function (e) { e.stopPropagation(); openTodoAll(); };
   bindTodo(el);
 }
 /** Abhaken (Kreis) oder Ändern (Text) in einer Liste von To-Dos. */

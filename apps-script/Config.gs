@@ -88,8 +88,8 @@ var CONFIG = {
   BUS_HIDE_DESTINATION: '',
 
   // ---- Spritpreise (Tankerkönig). Sorten: 'e5', 'e10', 'diesel'
-  FUEL_TYPE: 'e10',
-  FUEL_LABEL: 'Super E10',
+  FUEL_TYPE: 'e5',
+  FUEL_LABEL: 'Super E5',
   FUEL_LAT: 48.7758,               // Suchmittelpunkt, z. B. der eigene Ort
   FUEL_LON: 9.1829,
   FUEL_RADIUS_KM: 10,
