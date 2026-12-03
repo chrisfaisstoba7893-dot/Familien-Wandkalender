@@ -40,6 +40,9 @@ var CONFIG = {
   // ---- Erinnerungen: Termine ohne eigene Erinnerung bekommen diese Vorlaufzeit
   // in Minuten (Gong am Board). null = keine Standard-Erinnerung.
   REMINDER_DEFAULT_MIN: 30,
+  // Eigener Richtwert je Person (Minuten), z. B. { commuter: 15, family: 60 }.
+  // Gilt, wenn Google für deren Termine nichts liefert. Leer = REMINDER_DEFAULT_MIN.
+  REMINDER_BY_PERSON: {},
 
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)

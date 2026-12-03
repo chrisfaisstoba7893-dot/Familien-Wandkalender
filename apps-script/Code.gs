@@ -201,18 +201,19 @@ function section_(out, name, fn) {
 // ---------------------------------------------------------------- calendar
 /** Minutes before the start when the board should chime. Events without their own
  * reminder use CONFIG.REMINDER_DEFAULT_MIN (default 30; null/-1 = none). All-day events: none. */
-function remindersOf_(ev) {
+function remindersOf_(ev, who) {
   if (ev.isAllDayEvent()) return [];
   var r = [];
   try { r = ev.getPopupReminders() || []; } catch (e) {}
   if (r.length) return r.slice(0, 3);
-  var def = defaultReminder_();
+  var def = defaultReminder_(who);
   return def === null ? [] : [def];
 }
 
 /** Richtwert, wenn Google keine Erinnerungszeit liefert: 30 Minuten (Config: REMINDER_DEFAULT_MIN). */
-function defaultReminder_() {
-  var def = CONFIG.REMINDER_DEFAULT_MIN;
+function defaultReminder_(who) {
+  var per = CONFIG.REMINDER_BY_PERSON || {};
+  var def = who && per[who] !== undefined ? per[who] : CONFIG.REMINDER_DEFAULT_MIN;
   if (def === undefined) def = 30;
   return def === null || def < 0 ? null : def;
 }
@@ -222,7 +223,7 @@ function defaultReminder_() {
  * default reminders ("useDefault"), which CalendarApp doesn't report. Needs the
  * advanced "Calendar" service (appsscript.json). Returns null if it isn't there.
  */
-function googleReminders_(cal, start, end) {
+function googleReminders_(cal, start, end, who) {
   if (typeof Calendar === 'undefined' || !Calendar.Events) return null;
   var map = {};
   try {
@@ -238,7 +239,7 @@ function googleReminders_(cal, start, end) {
       (res.items || []).forEach(function (it) {
         if (!it.start || !it.start.dateTime) return;          // all-day: no chime
         var r = it.reminders || {};
-        var fb = defaultReminder_();
+        var fb = defaultReminder_(who);
         var mins = r.useDefault ? (defs.length ? defs : (fb === null ? [] : [fb]))
           : (r.overrides || []).filter(function (o) { return o.method === 'popup'; }).map(function (o) { return o.minutes; });
         map[it.iCalUID + '|' + new Date(it.start.dateTime).getTime()] = mins.slice(0, 3);
@@ -255,7 +256,7 @@ function getCalendar_() {
   var events = [];
   function add(cal, who) {
     if (!cal) return;
-    var g = googleReminders_(cal, start, end);
+    var g = googleReminders_(cal, start, end, who);
     cal.getEvents(start, end).forEach(function (ev) {
       var gk = ev.getId() + '|' + ev.getStartTime().getTime();
       events.push({
@@ -266,7 +267,7 @@ function getCalendar_() {
         start: ev.getStartTime().getTime(),
         end: ev.getEndTime().getTime(),
         allDay: ev.isAllDayEvent(),
-        rem: ev.isAllDayEvent() ? [] : (g && gk in g ? g[gk] : remindersOf_(ev))
+        rem: ev.isAllDayEvent() ? [] : (g && gk in g ? g[gk] : remindersOf_(ev, who))
       });
     });
   }
@@ -862,6 +863,28 @@ function testFuel() {
     Logger.log(s.price + ' €  ' + (s.brand || s.name) + ', ' + s.place + ' (' + s.dist + ' km)' + (s.isOpen ? '' : '  [geschlossen]'));
   });
   Logger.log('Board currently shows: ' + JSON.stringify(getFuel_()));
+}
+
+/** Erinnerungen prüfen: was Google je Kalender liefert (im Editor ausführen, Protokoll ansehen). */
+function testReminders() {
+  var start = startOfDay_(new Date()), end = new Date(start.getTime() + 7 * 864e5);
+  Logger.log('Erweiterter Dienst "Calendar": ' + (typeof Calendar !== 'undefined' && Calendar.Events ? 'aktiv' : 'FEHLT (appsscript.json einspielen, setup ausführen)'));
+  [['owner', CalendarApp.getDefaultCalendar()], ['commuter', findCalendar_(CONFIG.COMMUTER_CALENDAR)], ['family', findCalendar_(CONFIG.FAMILY_CALENDAR)]].forEach(function (w) {
+    var cal = w[1];
+    if (!cal) { Logger.log(w[0] + ': Kalender nicht gefunden'); return; }
+    var defs = '?';
+    try {
+      defs = JSON.stringify((Calendar.CalendarList.get(cal.getId()).defaultReminders || []).filter(function (r) { return r.method === 'popup'; }).map(function (r) { return r.minutes; }));
+    } catch (e) { defs = 'Fehler: ' + e.message; }
+    Logger.log(w[0] + ' (' + cal.getName() + '): deine Standard-Benachrichtigung für diesen Kalender = ' + defs + ' Min');
+    var g = googleReminders_(cal, start, end, w[0]) || {};
+    cal.getEvents(start, end).slice(0, 8).forEach(function (ev) {
+      if (ev.isAllDayEvent()) return;
+      var k = ev.getId() + '|' + ev.getStartTime().getTime();
+      Logger.log('   ' + Utilities.formatDate(ev.getStartTime(), CONFIG.TIMEZONE, 'EEE HH:mm') + '  ' + ev.getTitle() +
+        '  -> Board erinnert ' + JSON.stringify(k in g ? g[k] : remindersOf_(ev, w[0])) + ' Min vorher' + (k in g ? '' : ' (Richtwert)'));
+    });
+  });
 }
 
 /** What notes and dinners the board can see right now (skips the board's saved copy). */
