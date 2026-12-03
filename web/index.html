@@ -40,14 +40,14 @@
   /* ---- Hochformat (Tablet/Handy hochkant): alles untereinander ---- */
   body.portrait #day { width: 800px; flex-direction: column; gap: 18px; padding: 26px 26px; }
   #top { display: contents; }                 /* Querformat: wie bisher untereinander */
-  body.portrait .col-l { width: auto; flex: 1 1 0; }
+  body.portrait .col-l { width: auto; flex: 0 1 auto; min-height: 0; }   /* nur so hoch wie nötig */
   body.portrait #top { display: flex; align-items: flex-end; gap: 24px; }
   body.portrait #clockBox { flex: none; }
   body.portrait #battery { display: none; }
   body.portrait #date { letter-spacing: .2em !important; font-size: 15px !important; }
   body.portrait #weather { flex: 1; grid-template-columns: 1fr !important; }
   body.portrait #clock { font-size: 150px !important; margin: 14px 0 2px !important; }
-  body.portrait .col-r { flex: 1.45 1 0; min-height: 0; }
+  body.portrait .col-r { flex: 1 0 auto; min-height: 56%; }               /* Rest bekommt die Woche */
   body.portrait #todo { flex: 1 1 0; min-width: 0; }
   body.portrait #diesel { flex: 1 1 0; min-width: 0; }
   body.portrait #diesel .fprice { font-size: 54px !important; }
