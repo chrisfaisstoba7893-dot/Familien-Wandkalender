@@ -190,6 +190,7 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action === 'update') out = updateEvent(body.k, body.ref, body.event);
     else if (body.action === 'delete') out = deleteEvent(body.k, body.ref);
+    else if (body.fn && CH_API[body.fn]) out = CH_API[body.fn].apply(null, [body.k].concat(body.args || []));
     else if (body.action === 'chore') out = doneChore(body.k, body.row);
     else if (body.action === 'redeem') out = redeemReward(body.k, body.row, body.person, body.pin);
     else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin);
@@ -272,16 +273,16 @@ function choresState_(people, tasks, rewards, log, now) {
     outTasks.push({ id: t.row, title: t.title, person: t.person, rep: t.rep || 'einmalig', done: done });
   });
   return {
-    people: people.map(function (p) { return { name: p.name, icon: p.icon, color: p.color, stars: stars[p.name] || 0 }; }),
+    people: people.map(function (p) { return { id: p.row, name: p.name, icon: p.icon, color: p.color, stars: stars[p.name] || 0 }; }),
     tasks: outTasks,
     rewards: rewards.filter(function (r) { return r.title; }).map(function (r) { return { id: r.row, title: r.title, cost: r.cost, for: r.for }; })
   };
 }
 
 function readChores_(ss) {
-  var people = rows_(ss, 'Personen').filter(function (r) { return r[0]; }).map(function (r) {
-    return { name: String(r[0]).trim(), icon: String(r[1] || 'sun').trim(), color: String(r[2] || '#C9A44C').trim() };
-  });
+  var people = rows_(ss, 'Personen').map(function (r, i) {
+    return { row: i + 2, name: String(r[0]).trim(), icon: String(r[1] || 'sun').trim(), color: String(r[2] || '#C9A44C').trim() };
+  }).filter(function (p) { return p.name; });
   var tasks = rows_(ss, 'Aufgaben').map(function (r, i) {
     return { row: i + 2, title: String(r[0]).trim(), person: String(r[1]).trim(), rep: String(r[2] || 'einmalig').trim(), active: r[3] !== false };
   });
@@ -315,6 +316,91 @@ function doneChore(key, row) {
   } finally { lock.releaseLock(); }
   CacheService.getScriptCache().remove('chores_v1');
   return getBoardData(key);
+}
+
+/** Eltern-PIN prüfen (für den Bearbeiten-Modus am Board). */
+function checkParentPin(key, pin) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  if (String(pin || '') !== String(prop_('PARENT_PIN') || '1234')) throw new Error('PIN falsch');
+  return true;
+}
+
+var CH_KIND = { person: 'Personen', task: 'Aufgaben', reward: 'Belohnungen' };
+/** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
+var CH_API = { doneChore: function () { return doneChore.apply(null, arguments); }, redeemReward: function () { return redeemReward.apply(null, arguments); },
+  checkParentPin: function () { return checkParentPin.apply(null, arguments); }, saveChoreItem: function () { return saveChoreItem.apply(null, arguments); },
+  deleteChoreItem: function () { return deleteChoreItem.apply(null, arguments); } };
+
+/**
+ * Person, Aufgabe oder Belohnung am Board anlegen (row leer) oder ändern (row = Zeile).
+ * v: person {name, icon, color} · task {title, person, rep} · reward {title, cost, for}
+ */
+function saveChoreItem(key, pin, kind, row, v) {
+  checkParentPin(key, pin);
+  var tab = CH_KIND[kind];
+  if (!tab) throw new Error('Unbekannte Art');
+  v = v || {};
+  var clean = function (x, n) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 80); };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var ss = choresBook_(), sh = ss.getSheetByName(tab), d = readChores_(ss), values;
+    row = Number(row) || 0;
+    if (row && (row < 2 || row > sh.getLastRow())) throw new Error('Eintrag nicht gefunden');
+    if (kind === 'person') {
+      var name = clean(v.name, 30);
+      if (!name) throw new Error('Bitte einen Namen eingeben');
+      if (d.people.some(function (p) { return p.name === name && p.row !== row; })) throw new Error('Den Namen gibt es schon');
+      values = [name, clean(v.icon, 20) || 'sun', /^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#C9A44C'];
+      if (row) {
+        var old = String(sh.getRange(row, 1).getValue()).trim();
+        if (old && old !== name) renamePerson_(ss, old, name);   // Aufgaben, Belohnungen, Verlauf mitziehen
+      }
+    } else if (kind === 'task') {
+      var title = clean(v.title);
+      if (!title) throw new Error('Bitte die Aufgabe eingeben');
+      if (!d.people.some(function (p) { return p.name === v.person; })) throw new Error('Bitte eine Person wählen');
+      var rep = ['täglich', 'wöchentlich', 'einmalig'].indexOf(v.rep) !== -1 ? v.rep : 'einmalig';
+      values = [title, v.person, rep, true];
+    } else {
+      var rt = clean(v.title);
+      if (!rt) throw new Error('Bitte die Belohnung eingeben');
+      var cost = Math.round(Number(v.cost));
+      if (!(cost >= 1 && cost <= 9999)) throw new Error('Bitte eine Sternzahl ab 1 eingeben');
+      var forWho = clean(v['for'], 30);
+      if (forWho && !d.people.some(function (p) { return p.name === forWho; })) forWho = '';
+      values = [rt, cost, forWho];
+    }
+    if (row) sh.getRange(row, 1, 1, values.length).setValues([values]);
+    else sh.appendRow(values);
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('chores_v1');
+  return getBoardData(key);
+}
+
+function deleteChoreItem(key, pin, kind, row) {
+  checkParentPin(key, pin);
+  var tab = CH_KIND[kind];
+  if (!tab) throw new Error('Unbekannte Art');
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var sh = choresBook_().getSheetByName(tab);
+    row = Number(row);
+    if (!(row >= 2 && row <= sh.getLastRow())) throw new Error('Eintrag nicht gefunden');
+    sh.deleteRow(row);
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('chores_v1');
+  return getBoardData(key);
+}
+
+/** Neuer Name einer Person in Aufgaben (Spalte B), Belohnungen (C) und Verlauf (B) übernehmen. */
+function renamePerson_(ss, oldName, newName) {
+  [['Aufgaben', 2], ['Belohnungen', 3], ['Verlauf', 2]].forEach(function (t) {
+    var sh = ss.getSheetByName(t[0]);
+    if (!sh || sh.getLastRow() < 2) return;
+    var rg = sh.getRange(2, t[1], sh.getLastRow() - 1, 1), vals = rg.getValues(), changed = false;
+    vals.forEach(function (r) { if (String(r[0]).trim() === oldName) { r[0] = newName; changed = true; } });
+    if (changed) rg.setValues(vals);
+  });
 }
 
 /** Belohnung einlösen: Eltern-PIN nötig, genug Sterne nötig. */

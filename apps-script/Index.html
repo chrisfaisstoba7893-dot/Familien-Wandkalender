@@ -62,6 +62,25 @@
   #choresView .rewards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
   #choresView .rw { flex: none; min-width: 200px; background: #2A2540; border: 1px solid #C9A44C; border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
   #choresView .rw .c { display: inline-flex; align-items: center; gap: 6px; font-family: Cinzel, serif; color: #E8C66A; font-size: 22px; }
+  #choresView .edBtn { font: inherit; font-size: 20px; padding: 10px 18px; border-radius: 10px; border: 1px solid #C9A44C; background: transparent; color: #E8C66A; cursor: pointer; }
+  #choresView .edBtn.on { background: #C9A44C; color: #1C1A2E; }
+  #choresView .addRow { padding: 10px 12px; border-radius: 12px; border: 1px dashed #6B6390; color: #A9A2C6; font-size: 19px; cursor: pointer; text-align: center; }
+  #choresView.edit .task, #choresView.edit .rw, #choresView.edit .colHead { outline: 1px dashed #C9A44C; outline-offset: 2px; }
+  #choresView .pen { font-size: 16px; color: #C9A44C; margin-left: 6px; }
+  .frm { position: absolute; inset: 0; z-index: 28; background: rgba(10,8,22,.8); display: flex; align-items: center; justify-content: center; }
+  .frm .in { width: 680px; background: #23203A; border: 1px solid #C9A44C; border-radius: 18px; padding: 26px 30px; display: flex; flex-direction: column; gap: 16px; }
+  .frm input[type=text], .frm input[type=number] { font: inherit; font-size: 22px; padding: 12px 14px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; box-sizing: border-box; width: 100%; }
+  .frm .lbl { font-family: Cinzel, serif; font-size: 12px; letter-spacing: .2em; color: #C9B37E; margin-bottom: 6px; }
+  .frm .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .frm .opt { font: inherit; font-size: 19px; min-height: 46px; padding: 8px 14px; border-radius: 999px; border: 1px solid #4A4466; background: #1C1A2E; color: #DCD6F0; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .frm .opt.on { background: #F1E6CC; color: #2A2118; border-color: #C9A44C; }
+  .frm .sw { width: 40px; height: 40px; border-radius: 999px; border: 3px solid transparent; cursor: pointer; }
+  .frm .sw.on { border-color: #F3E9D2; }
+  .frm .btns { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .frm .msg { margin-right: auto; color: #F2B3AC; font-size: 17px; }
+  .frm .save { font: inherit; font-size: 20px; padding: 12px 28px; border-radius: 10px; border: 0; background: #C9A44C; color: #1C1A2E; font-weight: 600; cursor: pointer; }
+  .frm .cancel { font: inherit; font-size: 20px; padding: 12px 22px; border-radius: 10px; border: 1px solid #4A4466; background: transparent; color: #DCD6F0; cursor: pointer; }
+  .frm .del { font: inherit; font-size: 18px; padding: 12px 18px; border-radius: 10px; border: 1px solid #D9574C; background: transparent; color: #F2B3AC; cursor: pointer; }
   @keyframes pop { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.25); opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
   .pop { animation: pop .45s ease-out; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
@@ -866,7 +885,7 @@ function openChores() {
   $('stage').appendChild(el);
   renderChoresView();
 }
-function closeChores() { var el = $('choresView'); if (el) el.parentNode.removeChild(el); }
+function closeChores() { var el = $('choresView'); if (el) el.parentNode.removeChild(el); EDIT_PIN = ''; }
 function renderChoresView(popRow) {
   var el = $('choresView'), c = DATA && DATA.chores;
   if (!el || !c) return;
@@ -874,35 +893,54 @@ function renderChoresView(popRow) {
   var cols = c.people.map(function (p) {
     var s = personStyle(p.name);
     var mine = c.tasks.filter(function (t) { return t.person === p.name; });
-    return '<div class="col"><div class="colHead">' + svg(s.icon, s.color, 30, 2) + esc(p.name) +
+    return '<div class="col"><div class="colHead" data-pid="' + p.id + '">' + svg(s.icon, s.color, 30, 2) + esc(p.name) + (EDIT_PIN ? '<span class="pen">✎</span>' : '') +
       '<span class="n' + (popRow && mine.some(function (t) { return t.id === popRow; }) ? ' pop' : '') + '">' + p.stars + svg('star', '#E8C66A', 26) + '</span></div>' +
       (mine.length ? mine.map(function (t) {
         return '<div class="task' + (t.done ? ' done' : '') + '" data-row="' + t.id + '"><span class="box2">' +
           (t.done ? '<span' + (popRow === t.id ? ' class="pop"' : '') + ' style="color: #1C1A2E; font-size: 20px; line-height: 1">✓</span>' : '') +
           '</span><span class="t">' + esc(t.title) + '</span><span class="rep">' + esc(t.rep) + '</span></div>';
-      }).join('') : '<div class="muted" style="font-size: 18px">Keine Aufgaben</div>') + '</div>';
+      }).join('') : '<div class="muted" style="font-size: 18px">Keine Aufgaben</div>') +
+      (EDIT_PIN ? '<div class="addRow" data-addfor="' + esc(p.name) + '">+ Aufgabe</div>' : '') + '</div>';
   }).join('');
   var rewards = (c.rewards || []).map(function (r) {
     return '<div class="rw" data-rw="' + r.id + '"><span style="font-size: 22px">' + esc(r.title) + '</span>' +
       '<span class="c">' + r.cost + svg('star', '#E8C66A', 20) + '<span class="muted" style="font-family: inherit; font-size: 15px; margin-left: 6px">' +
       (r.for ? 'für ' + esc(r.for) : 'für alle') + '</span></span></div>';
   }).join('');
+  el.className = EDIT_PIN ? 'edit' : '';
   el.innerHTML = '<div class="chHead">' + svg('star', '#E8C66A', 34) + '<span class="cz" style="font-size: 26px">Aufgaben & Sterne</span>' +
-      '<span class="muted" style="font-size: 17px">Jede erledigte Aufgabe gibt 1 Stern · nochmal tippen nimmt es zurück</span>' +
-      '<button class="chClose" id="chClose">Schließen</button></div>' +
+      '<span class="muted" style="font-size: 17px">' + (EDIT_PIN ? 'Bearbeiten: Eintrag antippen zum Ändern' : 'Jede erledigte Aufgabe gibt 1 Stern · nochmal tippen nimmt es zurück') + '</span>' +
+      (EDIT_PIN ? '<button class="edBtn" id="chAddP">+ Person</button>' : '') +
+      '<button class="edBtn' + (EDIT_PIN ? ' on' : '') + '" id="chEdit" style="margin-left: auto">' + (EDIT_PIN ? 'Fertig' : 'Bearbeiten') + '</button>' +
+      '<button class="chClose" id="chClose" style="margin-left: 0">Schließen</button></div>' +
     '<div class="cols">' + cols + '</div>' +
     '<div><div class="label" style="margin-bottom: 8px">BELOHNUNGEN · EINLÖSEN MIT ELTERN-PIN</div><div class="rewards">' +
-      (rewards || '<span class="muted">Noch keine Belohnungen in der Tabelle</span>') + '</div></div>' +
+      (rewards || (EDIT_PIN ? '' : '<span class="muted">Noch keine Belohnungen</span>')) + (EDIT_PIN ? '<div class="rw addRow" id="chAddR" style="border-style: dashed; justify-content: center">+ Belohnung</div>' : '') + '</div></div>' +
     '<div id="chMsg" style="min-height: 22px; color: #F2B3AC; font-size: 18px"></div>';
   $('chClose').onclick = closeChores;
+  $('chEdit').onclick = toggleEdit;
+  var find = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };
+  if (EDIT_PIN) {
+    $('chAddP').onclick = function () { itemForm('person', null); };
+    var hs = el.querySelectorAll('.colHead');
+    for (var h = 0; h < hs.length; h++) hs[h].onclick = function () { itemForm('person', find(c.people, Number(this.getAttribute('data-pid')))); };
+    var as = el.querySelectorAll('[data-addfor]');
+    for (h = 0; h < as.length; h++) as[h].onclick = function () { itemForm('task', null, this.getAttribute('data-addfor')); };
+    $('chAddR').onclick = function (e) { e.stopPropagation(); itemForm('reward', null); };
+  }
   var ts = el.querySelectorAll('.task');
   for (var i = 0; i < ts.length; i++) ts[i].onclick = function () {
     var row = Number(this.getAttribute('data-row')), self = this;
+    if (EDIT_PIN) { itemForm('task', find(c.tasks, row)); return; }
     self.style.opacity = '.5';
     choreCall('doneChore', [row], function () { renderChoresView(row); }, function (m) { self.style.opacity = '1'; $('chMsg').textContent = m; });
   };
-  var rs = el.querySelectorAll('.rw');
-  for (i = 0; i < rs.length; i++) rs[i].onclick = function () { openRedeem(Number(this.getAttribute('data-rw'))); };
+  var rs = el.querySelectorAll('.rw[data-rw]');
+  for (i = 0; i < rs.length; i++) rs[i].onclick = function () {
+    if (!this.getAttribute('data-rw')) return;
+    if (EDIT_PIN) { itemForm('reward', find(c.rewards, Number(this.getAttribute('data-rw')))); return; }
+    openRedeem(Number(this.getAttribute('data-rw')));
+  };
 }
 function openRedeem(row) {
   var c = DATA.chores, r = c.rewards.filter(function (x) { return x.id === row; })[0];
@@ -945,19 +983,100 @@ function openRedeem(row) {
   draw();
 }
 /** Aufruf an Google: Aufgabe abhaken oder Belohnung einlösen, danach Board neu zeichnen. */
-function choreCall(fn, args, ok, fail) {
-  var done = function (d) { if (d) { DATA = d; render(); } ok && ok(); };
+function choreCall(fn, args, ok, fail, quiet) {
+  var done = function (d) { if (d && !quiet && typeof d === 'object') { DATA = d; render(); } ok && ok(); };
   var bad = function (m) { fail && fail(m || 'Das hat nicht geklappt.'); };
   if (window.google && google.script && google.script.run) {
     var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (e) { bad(e && e.message); });
     r[fn].apply(r, [BOARD_KEY].concat(args));
   } else if (API_URL) {
-    var body = { k: BOARD_KEY, action: fn === 'doneChore' ? 'chore' : 'redeem', row: args[0], person: args[1], pin: args[2] };
+    var body = { k: BOARD_KEY, fn: fn, args: args };
     fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d && d.error) bad(d.error); else done(d); })
       .catch(function () { bad(); });
   } else bad('Keine Verbindung.');
+}
+
+
+// ------------------------------------------------------------ aufgaben bearbeiten (eltern)
+var EDIT_PIN = '';                       // nur im Speicher, solange die Ansicht offen ist
+var CH_ICONS = ['king', 'queen', 'sun', 'moon', 'star', 'cat', 'car', 'candle', 'bell'];
+var CH_COLORS = ['#2E7D4F', '#B03A6F', '#C9A44C', '#4A7FB0', '#D9574C', '#7A5CC9', '#3A9A9A', '#8A6A3A'];
+function askPin(title, ok) {
+  var box = document.createElement('div');
+  box.className = 'frm'; box.id = 'pinBox';
+  box.innerHTML = '<div class="in" style="width: 520px"><div class="cz" style="font-size: 24px">' + esc(title) + '</div>' +
+    '<input id="edPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Eltern-PIN" style="font: inherit; font-size: 28px; letter-spacing: .3em; padding: 10px 14px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2">' +
+    '<div class="btns"><span class="msg" id="edPinMsg"></span><button class="cancel" id="edPinNo">Abbrechen</button><button class="save" id="edPinOk">Weiter</button></div></div>';
+  $('stage').appendChild(box);
+  var close = function () { if (box.parentNode) box.parentNode.removeChild(box); };
+  $('edPinNo').onclick = close;
+  $('edPinOk').onclick = function () {
+    var pin = $('edPin').value, b = this; b.disabled = true; b.textContent = 'Prüft …';
+    choreCall('checkParentPin', [pin], function () { close(); ok(pin); }, function (m) { b.disabled = false; b.textContent = 'Weiter'; $('edPinMsg').textContent = m; }, true);
+  };
+  setTimeout(function () { try { $('edPin').focus(); } catch (e) {} }, 50);
+}
+function toggleEdit() {
+  if (EDIT_PIN) { EDIT_PIN = ''; renderChoresView(); return; }
+  askPin('Bearbeiten – Eltern-PIN', function (pin) { EDIT_PIN = pin; renderChoresView(); });
+}
+/** Formular für Person, Aufgabe oder Belohnung. item = vorhandener Eintrag oder null (neu). */
+function itemForm(kind, item, preset) {
+  var c = DATA.chores, v = {};
+  if (kind === 'person') v = item ? { name: item.name, icon: item.icon, color: item.color } : { name: '', icon: 'sun', color: CH_COLORS[(c.people.length + 2) % CH_COLORS.length] };
+  if (kind === 'task') v = item ? { title: item.title, person: item.person, rep: item.rep } : { title: '', person: preset || (c.people[0] && c.people[0].name), rep: 'täglich' };
+  if (kind === 'reward') v = item ? { title: item.title, cost: item.cost, 'for': item['for'] } : { title: '', cost: 10, 'for': '' };
+  var head = { person: 'Person', task: 'Aufgabe', reward: 'Belohnung' }[kind];
+  var box = document.createElement('div');
+  box.className = 'frm'; box.id = 'pinBox';
+  $('stage').appendChild(box);
+  var close = function () { if (box.parentNode) box.parentNode.removeChild(box); };
+  var opt = function (attr, val, label, on) { return '<button class="opt' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(val) + '">' + label + '</button>'; };
+  var draw = function (msg) {
+    var body = '';
+    if (kind === 'person') {
+      body = '<div><div class="lbl">NAME</div><input id="fName" type="text" maxlength="30" value="' + esc(v.name) + '"></div>' +
+        '<div><div class="lbl">SYMBOL</div><div class="opts">' + CH_ICONS.map(function (ic) { return opt('ic', ic, svg(ic, v.color, 24, 2), v.icon === ic); }).join('') + '</div></div>' +
+        '<div><div class="lbl">FARBE</div><div class="opts">' + CH_COLORS.map(function (co) {
+          return '<span class="sw' + (v.color === co ? ' on' : '') + '" data-co="' + co + '" style="background: ' + co + '"></span>'; }).join('') + '</div></div>';
+    } else if (kind === 'task') {
+      body = '<div><div class="lbl">AUFGABE</div><input id="fTitle" type="text" maxlength="80" placeholder="z. B. Zimmer aufräumen" value="' + esc(v.title) + '"></div>' +
+        '<div><div class="lbl">WER</div><div class="opts">' + c.people.map(function (p) { var s = personStyle(p.name); return opt('p', p.name, svg(s.icon, s.color, 22, 2) + esc(p.name), v.person === p.name); }).join('') + '</div></div>' +
+        '<div><div class="lbl">WIE OFT</div><div class="opts">' + ['täglich', 'wöchentlich', 'einmalig'].map(function (r) { return opt('rep', r, r, v.rep === r); }).join('') + '</div></div>';
+    } else {
+      body = '<div><div class="lbl">BELOHNUNG</div><input id="fTitle" type="text" maxlength="80" placeholder="z. B. Eis essen" value="' + esc(v.title) + '"></div>' +
+        '<div><div class="lbl">KOSTET STERNE</div><input id="fCost" type="number" min="1" max="9999" inputmode="numeric" value="' + esc(v.cost) + '" style="width: 160px"></div>' +
+        '<div><div class="lbl">FÜR WEN</div><div class="opts">' + opt('f', '', 'Alle', !v['for']) +
+          c.people.map(function (p) { var s = personStyle(p.name); return opt('f', p.name, svg(s.icon, s.color, 22, 2) + esc(p.name), v['for'] === p.name); }).join('') + '</div></div>';
+    }
+    box.innerHTML = '<div class="in"><div class="cz" style="font-size: 24px">' + head + (item ? ' ändern' : ' hinzufügen') + '</div>' + body +
+      '<div class="btns">' + (item ? '<button class="del" id="fDel">Löschen</button>' : '') + '<span class="msg">' + esc(msg || '') + '</span>' +
+      '<button class="cancel" id="fNo">Abbrechen</button><button class="save" id="fOk">Speichern</button></div></div>';
+    var keep = function () { if ($('fName')) v.name = $('fName').value; if ($('fTitle')) v.title = $('fTitle').value; if ($('fCost')) v.cost = $('fCost').value; };
+    var each = function (sel, fn) { var xs = box.querySelectorAll(sel); for (var i = 0; i < xs.length; i++) xs[i].onclick = fn; };
+    each('[data-ic]', function () { keep(); v.icon = this.getAttribute('data-ic'); draw(); });
+    each('[data-co]', function () { keep(); v.color = this.getAttribute('data-co'); draw(); });
+    each('[data-p]', function () { keep(); v.person = this.getAttribute('data-p'); draw(); });
+    each('[data-rep]', function () { keep(); v.rep = this.getAttribute('data-rep'); draw(); });
+    each('[data-f]', function () { keep(); v['for'] = this.getAttribute('data-f'); draw(); });
+    $('fNo').onclick = close;
+    $('fOk').onclick = function () {
+      keep(); var b = this; b.disabled = true; b.textContent = 'Speichert …';
+      choreCall('saveChoreItem', [EDIT_PIN, kind, item ? item.id : 0, v], function () { close(); renderChoresView(); }, function (m) { draw(m); });
+    };
+    if (item) $('fDel').onclick = function () {
+      if (!this.getAttribute('data-sure')) {
+        this.setAttribute('data-sure', '1');
+        this.textContent = kind === 'person' ? 'Wirklich? Ihre Sterne bleiben im Verlauf' : 'Wirklich löschen?';
+        return;
+      }
+      this.disabled = true;
+      choreCall('deleteChoreItem', [EDIT_PIN, kind, item.id], function () { close(); renderChoresView(); }, function (m) { draw(m); });
+    };
+  };
+  draw();
 }
 
 // ------------------------------------------------------------ night mode
