@@ -74,7 +74,12 @@ var CONFIG = {
   ALERT_SAVING_MIN: 7,
   DAY_OFF_WORDS: ['urlaub', 'frei', 'krank', 'feiertag'],
 
-  // ---- Müllabfuhr: feste Termine aus dem Abfallkalender (grau = Restmüll, gruen = Papier,
+  // ---- Müllabfuhr automatisch: Kalender-Link (iCal) der Abfallwirtschaft, z. B. von abfall.io.
+  // So findest du ihn: auf der Seite deines Abfallkalenders Ort und Straße wählen, den Link
+  // zum PDF-/Kalender-Export kopieren. Das Board lädt die Termine täglich selbst (type=ics).
+  BIN_ICS_URL: '',
+
+  // ---- Ersatz, falls kein Link: feste Termine aus dem Abfallkalender (grau = Restmüll, gruen = Papier,
   // gelb = Gelber Sack, sperr = Sperrmüll, bio = Biomüll). Hat Vorrang vor BIN_DAY/BIN_CYCLE.
   // Beispiel: BIN_DATES: { '2026-01-05': ['gelb'], '2026-01-08': ['grau'], '2026-01-12': ['gruen'] },
   BIN_DATES: {},

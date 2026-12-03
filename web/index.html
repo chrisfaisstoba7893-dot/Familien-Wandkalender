@@ -214,6 +214,7 @@ var HFICONS = {"dinner":"<g fill=\"currentColor\"><path fill-rule=\"evenodd\" d=
 HFICONS.bell = "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"60\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M250 720V470a262 262 0 0 1 524 0v250l70 80H180Z\"/><path d=\"M430 880a90 90 0 0 0 164 0\"/><path d=\"M512 150v58\"/></g>";
 HFICONS.tonne = "<g fill=\"currentColor\"><rect x=\"236\" y=\"170\" width=\"552\" height=\"96\" rx=\"34\"/><rect x=\"452\" y=\"110\" width=\"120\" height=\"80\" rx=\"24\"/><path d=\"M282 292h460l-42 548H324z\"/><circle cx=\"352\" cy=\"878\" r=\"58\"/><circle cx=\"672\" cy=\"878\" r=\"58\"/></g>";
 HFICONS.sack = "<g fill=\"currentColor\"><path d=\"M512 318c-176 0-306 214-306 404 0 128 96 206 306 206s306-78 306-206c0-190-130-404-306-404z\"/><path d=\"M424 316l-74-168 162 76 162-76-74 168z\"/></g>";
+HFICONS.kanister = "<g fill=\"currentColor\"><path d=\"M300 260h300l160 150v460a50 50 0 0 1-50 50H300a50 50 0 0 1-50-50V310a50 50 0 0 1 50-50z\"/><rect x=\"380\" y=\"150\" width=\"170\" height=\"90\" rx=\"20\"/><path d=\"M640 200l120 110\" stroke=\"currentColor\" stroke-width=\"50\" stroke-linecap=\"round\"/></g>";
 HFICONS.sofa = "<g fill=\"currentColor\"><rect x=\"214\" y=\"300\" width=\"596\" height=\"270\" rx=\"64\"/><rect x=\"110\" y=\"440\" width=\"170\" height=\"320\" rx=\"64\"/><rect x=\"744\" y=\"440\" width=\"170\" height=\"320\" rx=\"64\"/><rect x=\"260\" y=\"560\" width=\"504\" height=\"200\" rx=\"30\"/><rect x=\"170\" y=\"760\" width=\"56\" height=\"90\" rx=\"14\"/><rect x=\"798\" y=\"760\" width=\"56\" height=\"90\" rx=\"14\"/></g>";
 HFICONS.king = "<g fill=\"currentColor\"><rect x=\"490\" y=\"56\" width=\"44\" height=\"170\" rx=\"14\"/><rect x=\"440\" y=\"98\" width=\"144\" height=\"44\" rx=\"14\"/><path d=\"M388 300Q388 196 512 196Q636 196 636 300Z\"/><path d=\"M392 330H632L604 420Q574 560 650 700H374Q450 560 420 420Z\"/><rect x=\"356\" y=\"296\" width=\"312\" height=\"52\" rx=\"22\"/><rect x=\"312\" y=\"716\" width=\"400\" height=\"80\" rx=\"24\"/><rect x=\"262\" y=\"816\" width=\"500\" height=\"88\" rx=\"26\"/></g>";
 HFICONS.queen = "<g fill=\"currentColor\"><circle cx=\"512\" cy=\"96\" r=\"40\"/><circle cx=\"318\" cy=\"146\" r=\"34\"/><circle cx=\"706\" cy=\"146\" r=\"34\"/><path d=\"M376 300L326 178L432 246L512 132L592 246L698 178L648 300Z\"/><path d=\"M392 330H632L604 420Q574 560 650 700H374Q450 560 420 420Z\"/><rect x=\"356\" y=\"296\" width=\"312\" height=\"52\" rx=\"22\"/><rect x=\"312\" y=\"716\" width=\"400\" height=\"80\" rx=\"24\"/><rect x=\"262\" y=\"816\" width=\"500\" height=\"88\" rx=\"26\"/></g>";
@@ -999,7 +1000,8 @@ var BIN_STYLE = {
   gruen: { name: 'Papier',      icon: 'tonne', color: '#2E8B3A', tint: '#DCEFD9' },
   gelb:  { name: 'Gelber Sack', icon: 'sack',  color: '#C9A400', tint: '#FBF1C4' },
   sperr: { name: 'Sperrmüll',   icon: 'sofa',  color: '#2C7BC9', tint: '#D8E8F8' },
-  bio:   { name: 'Biomüll',     icon: 'tonne', color: '#7A4E2A', tint: '#EFE2D6' }
+  bio:   { name: 'Biomüll',     icon: 'tonne', color: '#7A4E2A', tint: '#EFE2D6' },
+  problem: { name: 'Problemstoffe', icon: 'kanister', color: '#D9574C', tint: '#F7DEDB' }
 };
 function binStyle(t) { return BIN_STYLE[t] || { name: t, icon: 'bin', color: '#7A5C12', tint: '#EFE4C6' }; }
 /** Symbole für eine Abholung; ohne Typen (alte Rhythmus-Einstellung) das allgemeine Tonnensymbol. */

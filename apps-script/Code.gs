@@ -381,18 +381,83 @@ function commuterIsOff_(day) {
 
 // ---------------------------------------------------------------- bins
 /** Pure: which bins go out on a given date (yyyy-mm-dd), or null. */
-var BIN_NAMES = { grau: 'Restmüll', gruen: 'Papier', gelb: 'Gelber Sack', sperr: 'Sperrmüll', bio: 'Biomüll' };
+var BIN_NAMES = { grau: 'Restmüll', gruen: 'Papier', gelb: 'Gelber Sack', sperr: 'Sperrmüll', bio: 'Biomüll', problem: 'Problemstoffe' };
+
+/**
+ * Abfuhrtermine automatisch aus einem Kalender-Link (iCal), z. B. abfall.io:
+ * CONFIG.BIN_ICS_URL. Der Zeitraum im Link wird automatisch auf "heute bis in 13 Monaten"
+ * gesetzt. Einmal am Tag neu geladen; klappt das nicht, gilt die letzte gespeicherte Liste.
+ */
+function binIcsDates_() {
+  var url = CONFIG.BIN_ICS_URL;
+  if (!url) return null;
+  if (binIcsDates_.memo) return binIcsDates_.memo;
+  var today = fmt_(new Date(), 'yyyy-MM-dd');
+  var saved = null;
+  try { saved = JSON.parse(prop_('BIN_ICS_CACHE') || 'null'); } catch (e) {}
+  if (saved && saved.day === today && saved.url === url) return (binIcsDates_.memo = saved.dates);
+  try {
+    var from = fmt_(new Date(), 'yyyyMMdd'), to = fmt_(new Date(Date.now() + 400 * 864e5), 'yyyyMMdd');
+    var u = url.replace(/type=[a-z]+/i, 'type=ics');
+    u = /timeperiod=/.test(u) ? u.replace(/timeperiod=[0-9-]+/, 'timeperiod=' + from + '-' + to) : u + '&timeperiod=' + from + '-' + to;
+    var res = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+    if (res.getResponseCode() >= 300) throw new Error('HTTP ' + res.getResponseCode());
+    var dates = parseBinIcs_(res.getContentText());
+    if (!Object.keys(dates).length) throw new Error('keine Termine im Kalender');
+    setProp_('BIN_ICS_CACHE', JSON.stringify({ day: today, url: url, dates: dates }));
+    return (binIcsDates_.memo = dates);
+  } catch (e) {
+    return saved ? (binIcsDates_.memo = saved.dates) : null;     // offline: letzte Liste weiter nutzen
+  }
+}
+
+/** Pure: iCal-Text -> {'2026-01-05': ['gelb'], …}. Die Art wird am Titel erkannt. */
+function parseBinIcs_(text) {
+  var out = {};
+  String(text).replace(/\r?\n[ \t]/g, '').split(/BEGIN:VEVENT/).slice(1).forEach(function (ev) {
+    var d = /DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/.exec(ev), t = /SUMMARY[^:]*:(.*)/.exec(ev);
+    if (!d || !t) return;
+    var title = t[1].trim().toLowerCase(), type = null;
+    if (/grau|rest|haus/.test(title)) type = 'grau';
+    else if (/grün|gruen|papier|blau/.test(title)) type = 'gruen';
+    else if (/gelb|wertstoff|verpack/.test(title)) type = 'gelb';
+    else if (/sperr/.test(title)) type = 'sperr';
+    else if (/bio|braun/.test(title)) type = 'bio';
+    else if (/problem|schadstoff/.test(title)) type = 'problem';
+    if (!type) return;
+    var key = d[1] + '-' + d[2] + '-' + d[3];
+    out[key] = out[key] || [];
+    if (out[key].indexOf(type) === -1) out[key].push(type);
+  });
+  var order = ['grau', 'gruen', 'gelb', 'bio', 'sperr', 'problem'];
+  Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }); });
+  return out;
+}
+
+/** Müll prüfen: im Editor ausführen und das Protokoll ansehen. */
+function testBins() {
+  PropertiesService.getScriptProperties().deleteProperty('BIN_ICS_CACHE');
+  binIcsDates_.memo = null;
+  var d = binIcsDates_();
+  Logger.log('Kalender-Link: ' + (CONFIG.BIN_ICS_URL ? 'eingetragen' : 'FEHLT (BIN_ICS_URL)'));
+  Logger.log('Termine geladen: ' + (d ? Object.keys(d).length : 0));
+  if (d) Object.keys(d).sort().slice(0, 8).forEach(function (k) { Logger.log('   ' + k + '  ' + d[k].map(function (x) { return BIN_NAMES[x]; }).join(' & ')); });
+}
 
 /** Feste Abholtermine aus CONFIG.BIN_DATES ({'2026-01-05': ['gelb'], …}), z. B. aus dem Abfallkalender. */
+function binDates_() {
+  return binIcsDates_() || CONFIG.BIN_DATES || {};
+}
+
 function binsFromDates_(dateStr) {
-  var t = (CONFIG.BIN_DATES || {})[dateStr];
+  var t = binDates_()[dateStr];
   if (!t || !t.length) return null;
   var label = t.map(function (k) { return BIN_NAMES[k] || k; }).join(' & ');
   return { types: t.slice(), label: label };
 }
 
 function binsFor_(dateStr) {
-  if (CONFIG.BIN_DATES && Object.keys(CONFIG.BIN_DATES).length) return binsFromDates_(dateStr);
+  if (CONFIG.BIN_ICS_URL || (CONFIG.BIN_DATES && Object.keys(CONFIG.BIN_DATES).length)) return binsFromDates_(dateStr);
   if (!CONFIG.BIN_DAY) return null;
   var moves = CONFIG.BIN_MOVES || {};
   // A collection moved away from this date?
