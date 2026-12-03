@@ -13,6 +13,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
+- **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
 
 ## Einrichtung in Kürze
 
