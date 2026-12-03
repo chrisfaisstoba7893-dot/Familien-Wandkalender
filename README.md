@@ -15,7 +15,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
 - **Erinnerungen** mit Gong (3×) und Ansage per Sprachausgabe, Zeit aus Google übernommen (sonst 30 Min). Mehrere gleichzeitig stehen in einem Fenster, jede mit eigenem Countdown und eigenem ✕.
 - **Terminbeginn:** tiefer Gong und Ansage („Jetzt beginnt: …“); der laufende Termin blinkt rot in „Heute“.
-- **Einstellungen am Board** (auf die Uhr tippen): Hintergrund, Display abdunkeln (15 Sek bis 10 Min oder eigene Zeit), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.
+- **Einstellungen am Board** (auf die Uhr tippen): Hintergrund (Original, Nachtblau, Schwarz, Schwarzwald mit eigenem Bild), Display abdunkeln (15 Sek bis 10 Min), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.
 - **Quer- und Hochformat:** passt sich automatisch an Tablet, Handy und PC an und dreht mit.
 - **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
 - **Ohne Google-Rahmen:** `web/index.html` über GitHub Pages öffnen und den eigenen Board-Link einmal mit `?link=` anhängen (wird nur auf dem Gerät gespeichert).

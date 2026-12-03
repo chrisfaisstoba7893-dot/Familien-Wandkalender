@@ -212,12 +212,15 @@ var ART = {
 };
 
 /** Hintergründe, am Board wählbar (Tipp auf die Uhr). 'original' = die Bilder von oben. */
+// Schwarzwald-Bild (eigene Zeichnung im Repo, fest auf eine Version verlinkt)
+var SW_IMG = 'https://cdn.jsdelivr.net/gh/chrisfaisstoba7893-dot/Familien-Wandkalender@10445f3baacafd4e61f4e0079cf194d7373ce95d/assets/art/schwarzwald.svg';
 var THEMES = {
   original: { name: 'Original' },
   nachtblau: { name: 'Nachtblau', day: 'linear-gradient(160deg, #22203A, #15142A)', night: '#0E0C1C' },
   schwarz: { name: 'Schwarz', day: '#000000', night: '#000000' },
-  wald: { name: 'Schwarzwald', day: 'linear-gradient(160deg, #1F3A2B, #0F2219)', night: '#081510' },
-  bordeaux: { name: 'Bordeaux', day: 'linear-gradient(160deg, #3A1C26, #1E0E14)', night: '#12080C' },
+  wald: { name: 'Schwarzwald',
+    day: 'linear-gradient(rgba(8,16,18,.35), rgba(8,16,18,.55)), url(' + SW_IMG + ') center 70% / cover #0A1614',
+    night: 'linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), url(' + SW_IMG + ') center 70% / cover #050C0B' },
   foto: { name: 'Eigenes Foto' }
 };
 var THEME = 'original';
@@ -750,8 +753,7 @@ function openNight() {
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
     '<h3>Einstellungen</h3>' +
     '<div><div class="lbl">HINTERGRUND</div><div id="thList" class="opts"></div></div>' +
-    '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div class="opts" style="align-items: center"><span id="dimList" class="opts"></span>' +
-      '<span class="row" style="gap: 8px; align-items: center; color: #DCD6F0; font-size: 18px">eigene: <input id="dimOwn" type="number" min="1" max="240" inputmode="numeric" style="width: 90px; font: inherit; font-size: 20px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2"> Min</span></div></div>' +
+    '<div><div class="lbl">DISPLAY ABDUNKELN NACH</div><div class="opts" style="align-items: center"><span id="dimList" class="opts"></span></div></div>' +
     '<div class="row" style="gap: 40px"><div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
       '<div><div class="lbl">VORLESEN</div><div class="opts"><button class="opt" id="vOn">An</button><button class="opt" id="vOff">Aus</button></div></div>' +
       '<div><div class="lbl">STIMME (NUR DIESES GERÄT)</div><div class="opts" style="align-items: center"><select id="vSel" style="font: inherit; font-size: 18px; padding: 8px 10px; border-radius: 10px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; max-width: 260px"></select>' +
@@ -772,9 +774,6 @@ function openNight() {
     $('nOff').className = 'opt' + (ADD.off ? ' on' : '');
     $('nFrom').disabled = $('nTo').disabled = ADD.off;
     $('nFrom').style.opacity = $('nTo').style.opacity = ADD.off ? '.4' : '1';
-    var preset = [0, 0.25, 0.5, 1, 2, 5, 10].indexOf(ADD.dimMin) !== -1;
-    if (document.activeElement !== $('dimOwn')) $('dimOwn').value = preset ? '' : ADD.dimMin;
-    $('dimOwn').style.borderColor = preset ? '#4A4466' : '#C9A44C';
     $('dimList').innerHTML = [[0.25, '15 Sek'], [0.5, '30 Sek'], [1, '1 Min'], [2, '2 Min'], [5, '5 Min'], [10, '10 Min'], [0, 'Nie']].map(function (o) {
       return '<button class="opt' + (ADD.dimMin === o[0] ? ' on' : '') + '" data-dim="' + o[0] + '">' + o[1] + '</button>';
     }).join('');
@@ -789,10 +788,6 @@ function openNight() {
     for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { ADD.theme = this.getAttribute('data-th'); applyTheme(ADD.theme); draw(); };
   };
   $('nOff').onclick = function () { ADD.off = !ADD.off; draw(); };
-  $('dimOwn').oninput = function () {
-    var v = Math.round(Number(this.value));
-    if (v >= 1 && v <= 240) { ADD.dimMin = v; draw(); }
-  };
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
   var fillVoices = function () {
