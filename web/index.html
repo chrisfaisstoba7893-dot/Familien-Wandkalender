@@ -49,6 +49,9 @@
   #todo .titem { padding: 1px 0; font-size: 21px; line-height: 1.25; }
   #todo .titem .tb { width: 24px; height: 24px; }
   #todo .th { margin-bottom: 2px; }
+  #todo .tgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  #todo .tgrid .titem { min-width: 0; font-size: 21px; padding: 4px 0; }
+  #todo .tgrid .titem .tb { width: 24px; height: 24px; }
   .titem .tb { width: 28px; height: 28px; flex: none; border-radius: 999px; border: 2px solid #A9A2C6; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .titem .tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .titem.ok .tb { background: #C9A44C; border-color: #C9A44C; }
@@ -846,7 +849,7 @@ setInterval(checkDim, 10000);
 
 
 // ------------------------------------------------------------ to-do-liste
-var TODO_SHOW = 3;
+var TODO_SHOW = 4;
 function todoRow(t) {
   return '<div class="titem" data-tid="' + esc(t.id) + '"><span class="tb" data-tcheck="1"></span><span class="tt">' + esc(t.title) + '</span></div>';
 }
@@ -864,9 +867,9 @@ function renderTodo() {
     var more = list.length - n;
     el.innerHTML = '<div class="th"><span class="label">TO-DO</span><span class="muted" style="font-size: 15px">' +
         (list.length ? list.length + ' offen' : 'alles erledigt') + '</span>' +
-        (more > 0 ? '<span class="tmore" id="todoMore" style="padding: 0; margin-left: 6px">· alle anzeigen</span>' : '') +
+        (more > 0 ? '<span class="tmore" id="todoMore" style="padding: 0; margin-left: 6px">· alles anzeigen</span>' : '') +
         '<button class="tplus" id="todoAdd" aria-label="To-Do eintragen">+</button></div>' +
-      list.slice(0, n).map(todoRow).join('') +
+      '<div class="tgrid">' + list.slice(0, n).map(todoRow).join('') + '</div>' +
       (list.length ? '' : '<div class="muted" style="font-size: 18px; padding: 2px 0">Nichts zu tun. Mit + etwas eintragen.</div>');
   };
   var n = Math.min(list.length, TODO_SHOW);
