@@ -756,10 +756,10 @@ function openNight() {
     $('nOff').className = 'opt' + (ADD.off ? ' on' : '');
     $('nFrom').disabled = $('nTo').disabled = ADD.off;
     $('nFrom').style.opacity = $('nTo').style.opacity = ADD.off ? '.4' : '1';
-    var preset = [0, 5, 15, 30, 60].indexOf(ADD.dimMin) !== -1;
+    var preset = [0, 0.25, 0.5, 1, 2, 5, 10].indexOf(ADD.dimMin) !== -1;
     if (document.activeElement !== $('dimOwn')) $('dimOwn').value = preset ? '' : ADD.dimMin;
     $('dimOwn').style.borderColor = preset ? '#4A4466' : '#C9A44C';
-    $('dimList').innerHTML = [[0, 'Nie'], [5, '5 Min'], [15, '15 Min'], [30, '30 Min'], [60, '1 Std']].map(function (o) {
+    $('dimList').innerHTML = [[0.25, '15 Sek'], [0.5, '30 Sek'], [1, '1 Min'], [2, '2 Min'], [5, '5 Min'], [10, '10 Min'], [0, 'Nie']].map(function (o) {
       return '<button class="opt' + (ADD.dimMin === o[0] ? ' on' : '') + '" data-dim="' + o[0] + '">' + o[1] + '</button>';
     }).join('');
     var ds = $('dimList').querySelectorAll('button');
@@ -1019,7 +1019,7 @@ function touched(e) {
 }
 document.addEventListener('click', touched, true);
 document.addEventListener('touchstart', function () { LAST_TOUCH = Date.now(); }, true);
-setInterval(checkDim, 10000);
+setInterval(checkDim, 3000);
 
 
 // ------------------------------------------------------------ to-do-liste

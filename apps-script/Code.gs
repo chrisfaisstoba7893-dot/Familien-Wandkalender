@@ -175,7 +175,7 @@ function nightSettings_() {
 
 function setNight(key, from, to, off, theme, soundOff, dimMin, speakOff) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  var dm = Math.round(Number(dimMin));
+  var dm = Math.round(Number(dimMin) * 100) / 100;     // Minuten, auch 0.25 (15 Sek) und 0.5 (30 Sek)
   if (dimMin !== undefined && dimMin !== null && dm >= 0 && dm <= 240) setProp_('DIM_MIN', String(dm));
   if (soundOff === true || soundOff === false) setProp_('SOUND_OFF', soundOff ? '1' : '0');
   if (speakOff === true || speakOff === false) setProp_('SPEAK_OFF', speakOff ? '1' : '0');
