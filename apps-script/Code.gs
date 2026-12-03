@@ -43,7 +43,7 @@ function getBoardData(key) {
   out.night = nightSettings_();
   out.theme = prop_('THEME') || 'original';
   out.bgPhoto = CONFIG.BG_PHOTO || '';
-  section_(out, 'calendar', function () { return cached_('cal_v2', 300, getCalendar_); });
+  section_(out, 'calendar', function () { return cached_('cal_v3', 300, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
   section_(out, 'weather', function () { return cached_('wx', 900, getWeather_); });
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
@@ -119,7 +119,7 @@ function findEvent_(ref) {
 }
 
 function done_(key) {
-  CacheService.getScriptCache().remove('cal_v2');
+  CacheService.getScriptCache().remove('cal_v3');
   return getBoardData(key);
 }
 
@@ -195,6 +195,18 @@ function section_(out, name, fn) {
 }
 
 // ---------------------------------------------------------------- calendar
+/** Minutes before the start when the board should chime. Events without their own
+ * reminder use CONFIG.REMINDER_DEFAULT_MIN (default 10; null/-1 = none). All-day events: none. */
+function remindersOf_(ev) {
+  if (ev.isAllDayEvent()) return [];
+  var r = [];
+  try { r = ev.getPopupReminders() || []; } catch (e) {}
+  if (r.length) return r.slice(0, 3);
+  var def = CONFIG.REMINDER_DEFAULT_MIN;
+  if (def === undefined) def = 10;
+  return def === null || def < 0 ? [] : [def];
+}
+
 function getCalendar_() {
   var start = startOfDay_(new Date());
   var end = new Date(start.getTime() + 7 * 864e5);
@@ -209,7 +221,8 @@ function getCalendar_() {
         title: ev.getTitle(),
         start: ev.getStartTime().getTime(),
         end: ev.getEndTime().getTime(),
-        allDay: ev.isAllDayEvent()
+        allDay: ev.isAllDayEvent(),
+        rem: remindersOf_(ev)
       });
     });
   }

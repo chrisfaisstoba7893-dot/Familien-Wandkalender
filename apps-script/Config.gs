@@ -37,6 +37,10 @@ var CONFIG = {
   // unter Einstellungen „Eigenes Foto“ wählen. Leer lassen, wenn nicht gebraucht.
   BG_PHOTO: '',
 
+  // ---- Erinnerungen: Termine ohne eigene Erinnerung bekommen diese Vorlaufzeit
+  // in Minuten (Gong am Board). null = keine Standard-Erinnerung.
+  REMINDER_DEFAULT_MIN: 10,
+
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)
   FAMILY_CALENDAR: '',     // E-Mail oder Name des Familienkalenders (für dich freigegeben)
