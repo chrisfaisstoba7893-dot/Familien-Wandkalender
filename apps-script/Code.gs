@@ -54,6 +54,7 @@ function getBoardData(key) {
   section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5') + '_' + (CONFIG.FUEL_SHOW || 3) + '_' + (CONFIG.FUEL_ALWAYS_SHOW || []).join(',').slice(0, 80), 900, getFuel_) : null; });
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
+  if (on('todo') && on('bins') && typeof Tasks !== 'undefined') { try { syncBinTodos_(now, false); } catch (e) { out.errors.binTodos = String(e); } }
   section_(out, 'todos', function () { return on('todo') && typeof Tasks !== 'undefined' ? cached_('todo_v1', 60, getTodos_) : null; });
   return out;
 }
@@ -260,6 +261,64 @@ function deleteTodo(key, id) {
   Tasks.Tasks.remove(todoList_().id, String(id));
   return todoDone_(key);
 }
+// ---------------------------------------------------------------- Müll als To-Do
+// Am Tag vor der Abholung (und am Abholtag, falls noch nicht da) landet automatisch ein
+// Eintrag in der To-Do-Liste, z. B. "Gelben Sack rausstellen · Fr 04.12.".
+// Welche Arten und welcher Text: CONFIG.BIN_TODO. Abgehakt = erledigt. Ist die Abholung
+// vorbei und der Eintrag noch offen, wird er von selbst entfernt.
+var BIN_TODO_DEFAULT = {
+  grau: 'Schwarze Tonne rausstellen', gruen: 'Grüne Tonne rausstellen', gelb: 'Gelben Sack rausstellen',
+  sperr: 'Sperrmüll rausstellen', problem: 'Problemabfall zur Sammelstelle bringen'
+};
+var WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+function syncBinTodos_(now, force) {
+  var map = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : CONFIG.BIN_TODO;
+  if (!map || !Object.keys(map).length) return [];
+  var cache = CacheService.getScriptCache();
+  if (!force && cache.get('bintodo_run')) return [];
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return [];
+  var made = [];
+  try {
+    var state = {};
+    try { state = JSON.parse(prop_('BIN_TODO_STATE') || '{}'); } catch (e) {}
+    var listId = todoList_().id, today = fmt_(now, 'yyyy-MM-dd');
+    [0, 1].forEach(function (i) {
+      var day = new Date(now.getTime() + i * 864e5), ds = fmt_(day, 'yyyy-MM-dd'), b = binsFor_(ds);
+      (b && b.types || []).forEach(function (type) {
+        var k = ds + '|' + type;
+        if (!map[type] || state[k]) return;
+        var title = map[type] + ' · ' + WD_SHORT[Number(fmt_(day, 'u')) % 7] + ' ' + fmt_(day, 'dd.MM.');
+        var t = Tasks.Tasks.insert({ title: title, due: ds + 'T00:00:00.000Z', notes: 'Abholung ' + (BIN_NAMES[type] || type) + ' am ' + fmt_(day, 'dd.MM.yyyy') }, listId);
+        state[k] = t.id; made.push(title);
+      });
+    });
+    Object.keys(state).forEach(function (k) {          // vorbei: offenen Eintrag wegräumen
+      if (k.split('|')[0] >= today) return;
+      try {
+        var t = Tasks.Tasks.get(listId, state[k]);
+        if (t && t.status !== 'completed') Tasks.Tasks.remove(listId, state[k]);
+      } catch (e) {}
+      delete state[k];
+    });
+    setProp_('BIN_TODO_STATE', JSON.stringify(state));
+    cache.put('bintodo_run', '1', 1800);
+    if (made.length) cache.remove('todo_v1');
+  } finally { lock.releaseLock(); }
+  return made;
+}
+
+/** Im Editor ausführen: legt fällige Müll-To-Dos sofort an und zeigt die nächsten Termine. */
+function testBinTodos() {
+  var made = syncBinTodos_(new Date(), true);
+  Logger.log(made.length ? 'Neu angelegt: ' + made.join(', ') : 'Heute/morgen nichts Neues anzulegen.');
+  var map = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : CONFIG.BIN_TODO, d = binDates_();
+  Object.keys(d).sort().filter(function (k) { return k >= fmt_(new Date(), 'yyyy-MM-dd'); }).slice(0, 6).forEach(function (k) {
+    Logger.log('   ' + k + '  ' + d[k].filter(function (x) { return map[x]; }).map(function (x) { return map[x]; }).join(' & ') + '  (To-Do am Vortag)');
+  });
+}
+
 /** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
 var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo };
 
