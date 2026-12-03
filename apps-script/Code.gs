@@ -935,6 +935,23 @@ function testFuel() {
 }
 
 /** Erinnerungen prüfen: was Google je Kalender liefert (im Editor ausführen, Protokoll ansehen). */
+/** To-Do prüfen: im Editor ausführen und das Protokoll ansehen. */
+function testTodo() {
+  Logger.log('1. Config MODULES.todo: ' + (CONFIG.MODULES && CONFIG.MODULES.todo === true ? 'an' : 'FEHLT – in Config.gs "todo: true" eintragen'));
+  Logger.log('2. Dienst "Tasks": ' + (typeof Tasks !== 'undefined' ? 'aktiv' : 'FEHLT – appsscript.json einspielen'));
+  if (typeof Tasks === 'undefined') return;
+  try {
+    var l = todoList_();
+    Logger.log('3. Liste: "' + l.title + '" gefunden');
+    var t = getTodos_();
+    Logger.log('4. Offene To-Dos: ' + t.length + (t.length ? ' – z. B. ' + t.slice(0, 3).map(function (x) { return x.title; }).join(', ') : ' (mit + am Board oder in der Tasks-App eintragen)'));
+  } catch (e) { Logger.log('3. FEHLER: ' + e.message); return; }
+  CacheService.getScriptCache().remove('todo_v1');
+  var d = getBoardData(prop_('BOARD_KEY'));
+  Logger.log('5. Board bekommt: ' + (d.todos ? d.todos.length + ' To-Dos' : 'nichts') + (d.errors && d.errors.todos ? ' – Fehler: ' + d.errors.todos : ''));
+  Logger.log('Wenn alles passt, aber am Board nichts erscheint: neue Version bereitstellen und Index.html prüfen.');
+}
+
 function testReminders() {
   var start = startOfDay_(new Date()), end = new Date(start.getTime() + 7 * 864e5);
   Logger.log('Erweiterter Dienst "Calendar": ' + (typeof Calendar !== 'undefined' && Calendar.Events ? 'aktiv' : 'FEHLT (appsscript.json einspielen, setup ausführen)'));
