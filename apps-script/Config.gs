@@ -10,8 +10,8 @@
 // Eine Person ohne Namen ('') wird in der Legende nicht angezeigt.
 // Symbole: king, queen, cat, car, candle (Haus), sun, moon, fuel, bin, frost, dinner.
 var PEOPLE = {
-  owner:    { name: 'Person 1', color: '#2E7D4F', tint: '#DCEBDF', icon: 'king' },
-  commuter: { name: 'Person 2', color: '#B03A6F', tint: '#F3DDE7', icon: 'queen' },
+  owner:    { name: 'Max',   color: '#2E7D4F', tint: '#DCEBDF', icon: 'king' },
+  commuter: { name: 'Erika', color: '#B03A6F', tint: '#F3DDE7', icon: 'queen' },
   family:   { name: 'Familie', color: '#7A5C12', tint: '#EFE4C6', icon: 'candle' }
 };
 
@@ -45,7 +45,7 @@ var CONFIG = {
   REMINDER_BY_PERSON: {},
 
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
-  COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)
+  COMMUTER_CALENDAR: '',   // E-Mail von Erikas Google-Kalender (für dich freigegeben)
   FAMILY_CALENDAR: '',     // E-Mail oder Name des Familienkalenders (für dich freigegeben)
 
   // ---- Wetter
