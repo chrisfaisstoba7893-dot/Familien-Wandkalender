@@ -794,6 +794,7 @@ function openNight() {
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
   var fillVoices = function () {
+    if (APP && APP.canSpeak && APP.canSpeak()) { $('vSel').innerHTML = '<option>Android-Sprachausgabe</option>'; return; }
     var vs = germanVoices().sort(function (x, y) { return voiceScore(y) - voiceScore(x); }), cur = germanVoice();
     $('vSel').innerHTML = vs.length ? vs.map(function (v) {
       return '<option value="' + esc(v.name) + '"' + (cur && cur.name === v.name ? ' selected' : '') + '>' + esc(v.name) + (NOVELTY.test(v.name) ? ' (Spaß)' : '') + '</option>';
@@ -804,6 +805,7 @@ function openNight() {
   $('vSel').onchange = function () { try { localStorage.setItem('voice', this.value); } catch (e) {} };
   $('vTest').onclick = function () {
     unlockAudio();
+    if (APP && APP.canSpeak && APP.canSpeak()) { APP.stopSpeaking(); APP.speak('Erinnerung: Zahnarzt. Um 10 Uhr 30, in 30 Minuten.'); return; }
     if (!window.speechSynthesis) return;
     try { localStorage.setItem('voice', $('vSel').value); } catch (e) {}
     speechSynthesis.cancel();
@@ -915,8 +917,16 @@ function germanVoice() {
   if (want) { var hit = vs.filter(function (v) { return v.name === want; })[0]; if (hit) return hit; }
   return vs.slice().sort(function (a, b) { return voiceScore(b) - voiceScore(a); })[0] || null;
 }
+// In der Android-App spricht die Android-Sprachausgabe (klingt besser, braucht kein Antippen).
+var APP = window.AndroidApp || null;
+if (APP) setTimeout(function () { try { unlockAudio(); } catch (e) {} }, 800);   // in der App braucht der Ton kein Antippen
 function speak(text) {
-  if (!window.speechSynthesis || !text || (DATA && (DATA.soundOff || DATA.speakOff))) return;
+  if (!text || (DATA && (DATA.soundOff || DATA.speakOff))) return;
+  if (APP && APP.canSpeak && APP.canSpeak()) {
+    setTimeout(function () { try { APP.speak(text); } catch (e) {} }, Math.max(300, SOUND_END - Date.now()));
+    return;
+  }
+  if (!window.speechSynthesis) return;
   setTimeout(function () {
     try {
       var u = new SpeechSynthesisUtterance(text), v = germanVoice();
@@ -1051,6 +1061,7 @@ document.addEventListener('click', unlockAudio, true);
 // einer Erinnerung sofort wieder hell. (Ein gesperrtes iPad kann eine Webseite nicht wecken.)
 var LAST_TOUCH = Date.now(), DIMMED = false;
 function setDim(on) {
+  if (window.AndroidApp && DIMMED !== on) { try { AndroidApp.setDim(!!on); } catch (e) {} }
   DIMMED = on;
   var d = $('dim'); if (d) d.style.display = on ? 'block' : 'none';
 }

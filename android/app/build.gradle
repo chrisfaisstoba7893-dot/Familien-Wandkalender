@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'de.familien.wandkalender'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'de.familien.wandkalender'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName '1.' + (System.getenv('BUILD_NUMBER') ?: '0')
+    }
+    // Fester Schlüssel, damit Updates sich ohne Deinstallieren installieren lassen.
+    signingConfigs {
+        board {
+            storeFile file('board.keystore')
+            storePassword 'wandkalender'
+            keyAlias 'board'
+            keyPassword 'wandkalender'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.board }
+        debug { signingConfig signingConfigs.board }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
