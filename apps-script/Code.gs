@@ -17,7 +17,7 @@ function doGet(e) {
   // Data-only mode, for the board page when it's hosted outside Google (board.html).
   if (e && e.parameter && e.parameter.api) {
     var out;
-    try { out = getBoardData(e.parameter.k); } catch (err) { out = { error: String(err && err.message || err) }; }
+    try { out = getBoardData(e.parameter.k, e.parameter.fresh === '1'); } catch (err) { out = { error: String(err && err.message || err) }; }
     return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
   if (!key || !e || !e.parameter || e.parameter.k !== key) {
@@ -32,8 +32,9 @@ function doGet(e) {
 }
 
 /** Called by the page every couple of minutes. One failing feed never breaks the rest. */
-function getBoardData(key) {
+function getBoardData(key, fresh) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Not allowed');
+  if (fresh) CacheService.getScriptCache().removeAll(['cal_v4', 'todo_v1']);   // Antippen am Board: Kalender & To-Do sofort neu
   var now = new Date();
   var out = { now: now.getTime(), people: PEOPLE, errors: {} };
   var on = function (m) { return !CONFIG.MODULES || CONFIG.MODULES[m] !== false; };
@@ -47,7 +48,7 @@ function getBoardData(key) {
   out.binRemindAt = CONFIG.BIN_REMIND_AT === undefined ? '18:00' : (CONFIG.BIN_REMIND_AT || '');
   out.binTodo = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : (CONFIG.BIN_TODO || {});
   out.bgPhoto = CONFIG.BG_PHOTO || '';
-  section_(out, 'calendar', function () { return cached_('cal_v4', 300, getCalendar_); });
+  section_(out, 'calendar', function () { return cached_('cal_v4', 55, getCalendar_); });
   section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
   section_(out, 'weather', function () { return cached_('wx', 900, getWeather_); });
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
