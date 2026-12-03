@@ -260,7 +260,8 @@ function applyTheme(name) {
     day.style.background = t.day;
     night.style.background = t.night;
   }
-  document.body.style.background = THEME === 'schwarz' ? '#000' : '#1C1A2E';
+  var edge = { schwarz: '#000', wald: '#0A1614', nachtblau: '#15142A' }[THEME] || '#1C1A2E';
+  document.body.style.background = edge; document.documentElement.style.background = edge;
   document.body.classList.toggle('th-wald', THEME === 'wald');
 }
 
@@ -1376,12 +1377,14 @@ function fit() {
   // Querformat: mind. 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 1280 x 960).
   // Hochformat: 800 breit, alles untereinander (iPad -> 1067, Handy bis 1800).
   var port = window.innerHeight > window.innerWidth * 1.02;
-  var iw = window.innerWidth, ih = window.innerHeight, W, H;
-  if (port) { W = 800; H = Math.max(880, Math.min(1800, Math.round(800 * ih / iw))); }
+  var vv = window.visualViewport;
+  var iw = Math.max(1, vv ? vv.width : window.innerWidth), ih = Math.max(1, vv ? vv.height : window.innerHeight), W, H;
+  // Ohne Runden rechnen, damit das Board genau bis an den Rand reicht (kein Streifen unten/rechts).
+  if (port) { W = 800; H = Math.max(880, Math.min(1800, 800 * ih / iw)); }
   else {
     // Querformat: bei breiten Displays (PC, Handy quer) wird das Board breiter statt Ränder zu lassen.
-    H = Math.max(800, Math.min(1000, Math.round(1280 * ih / iw)));
-    W = Math.max(1280, Math.min(1900, Math.round(H * iw / ih)));
+    H = Math.max(800, Math.min(1000, 1280 * ih / iw));
+    W = Math.max(1280, Math.min(1900, H * iw / ih));
   }
   if (port !== PORTRAIT) {
     PORTRAIT = port;
@@ -1392,10 +1395,10 @@ function fit() {
     if (DATA) setTimeout(render, 0);
   }
   ['stage', 'day', 'night'].forEach(function (id) { if ($(id)) { $(id).style.height = H + 'px'; $(id).style.width = W + 'px'; } });
-  var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  var s = Math.min(iw / W, ih / H);
   $('stage').style.transform = 'scale(' + s + ')';
-  $('stage').style.left = Math.round((window.innerWidth - W * s) / 2) + 'px';
-  $('stage').style.top = Math.round((window.innerHeight - H * s) / 2) + 'px';
+  $('stage').style.left = Math.max(0, (iw - W * s) / 2) + 'px';
+  $('stage').style.top = Math.max(0, (ih - H * s) / 2) + 'px';
 }
 function battery() {
   if (!navigator.getBattery) return;
@@ -1415,6 +1418,8 @@ function applyArt() {
   }
 }
 window.addEventListener('resize', fit);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+setTimeout(fit, 600); setTimeout(fit, 2000);   // iPad: Leisten blenden sich manchmal erst nach dem Laden aus
 window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 fit(); battery(); render(); applyArt(); load(); soundLabel();
 $('sound').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); openNight(); });
