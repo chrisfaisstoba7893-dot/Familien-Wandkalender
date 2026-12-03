@@ -9,7 +9,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Uhr, Datum und Wetter** (Open-Meteo), komplett auf Deutsch
 - **Heute und die Woche** aus bis zu drei Google-Kalendern, jede Person mit eigener Farbe und eigenem Symbol (z. B. König, Dame, Haus)
 - **Termine am Board bedienen:** ＋ oder auf einen Tag tippen für einen neuen Termin; auf einen Termin tippen zum Ändern oder Löschen. Freies Datum, Uhrzeit von–bis (auch über Mitternacht), ganztägig und mehrtägig. Serientermine bleiben Google Kalender vorbehalten.
-- **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt. Antippen zeigt alle Tankstellen im Umkreis (10 km) mit Super, Bio-Benzin (E10) und Diesel
+- **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt. Antippen zeigt alle Tankstellen im Umkreis (10 km) mit Super, Bio-Benzin (E10) und Diesel (Super Plus gibt es bei der Markttransparenzstelle nicht)
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
@@ -18,6 +18,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Einstellungen am Board** (auf die Uhr tippen): Hintergrund (Schwarzwald mit eigenem Bild, Sterne, Nachtblau, Schwarz), Display abdunkeln (15 Sek bis 10 Min), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.
 - **Quer- und Hochformat:** passt sich automatisch an Tablet, Handy und PC an und dreht mit.
 - **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
+- **Als App auf iPad/iPhone:** die Web-Version (`web/`, GitHub Pages) mit `?link=<eigener Board-Link>` in Safari öffnen → Teilen → *Zum Home-Bildschirm*. Startet im Vollbild mit eigenem Symbol.
 - **Ohne Google-Rahmen:** `web/index.html` über GitHub Pages öffnen und den eigenen Board-Link einmal mit `?link=` anhängen (wird nur auf dem Gerät gespeichert).
 - **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
 
