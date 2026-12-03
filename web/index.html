@@ -37,6 +37,20 @@
   .wk .dn { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; font-style: italic; font-size: 17px; color: #6B5636; padding-left: 12px; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk .num { font-family: Cinzel, serif; font-size: 28px; font-weight: 700; }
   .hidden { display: none !important; }
+  /* ---- Hochformat (Tablet/Handy hochkant): alles untereinander ---- */
+  body.portrait #day { width: 800px; flex-direction: column; gap: 18px; padding: 26px 26px; }
+  #top { display: contents; }                 /* Querformat: wie bisher untereinander */
+  body.portrait .col-l { width: auto; flex: 1 1 0; }
+  body.portrait #top { display: flex; align-items: flex-end; gap: 24px; }
+  body.portrait #clockBox { flex: none; }
+  body.portrait #battery { display: none; }
+  body.portrait #date { letter-spacing: .2em !important; font-size: 15px !important; }
+  body.portrait #weather { flex: 1; grid-template-columns: 1fr !important; }
+  body.portrait #clock { font-size: 150px !important; margin: 14px 0 2px !important; }
+  body.portrait .col-r { flex: 1.45 1 0; min-height: 0; }
+  body.portrait #todo { flex: 1 1 0; min-width: 0; }
+  body.portrait #diesel { flex: 1 1 0; min-width: 0; }
+  body.portrait #diesel .fprice { font-size: 54px !important; }
   #night { position: absolute; inset: 0; width: 1280px; height: 800px; background: #0E0C1C; color: #A9A2C6; overflow: hidden; }
   .star { position: absolute; border-radius: 999px; animation: tw 6s ease-in-out infinite; }
   @keyframes tw { 0%, 100% { opacity: .25 } 50% { opacity: .85 } }
@@ -62,6 +76,14 @@
   #today::-webkit-scrollbar { display: none; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #remind .rlist { display: flex; flex-direction: column; gap: 16px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #remind .ritem { display: flex; align-items: center; gap: 20px; }
+  #remind .rmain { flex: 1; min-width: 0; }
+  #remind .rside { display: flex; align-items: center; gap: 16px; }
+  #remind .rcount { min-width: 150px; text-align: right; font-size: 34px; color: #E0A84A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #remind .rx { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(201,164,76,.6); color: #C9B37E; font-size: 26px; display: flex; align-items: center; justify-content: center; }
+  #remind .rbox.one .rx { display: none; }
+  #remind .ritem + .ritem { border-top: 1px solid rgba(201,164,76,.35); padding-top: 16px; }
   #remind .rbox { width: 820px; background: #23203A; border: 2px solid #C9A44C; border-radius: 22px; padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #sound { font-size: 15px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   #addSheet .note { font-size: 17px; color: #A9A2C6; margin: -6px 0 0; }
@@ -89,14 +111,16 @@
 
   <div id="day">
     <section class="col-l">
-      <div>
+      <div id="top">
+      <div id="clockBox">
         <div class="row" style="justify-content: space-between; align-items: baseline">
-          <span id="date" class="cz" style="font-size: 16px; letter-spacing: .32em; color: #C9B37E"></span>
+          <span id="date" class="cz" style="white-space: nowrap; font-size: 16px; letter-spacing: .32em; color: #C9B37E"></span>
           <span id="battery" class="muted" style="font-size: 14px; white-space: nowrap"></span>
         </div>
         <div id="clock" class="cz" style="font-size: 200px; letter-spacing: -.02em; line-height: .72; margin: 18px 0 6px; font-weight: 500"></div>
       </div>
       <div id="weather" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px"></div>
+      </div>
       <div id="drive"></div>
       <div id="binsTonight"></div>
       <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden">
@@ -538,7 +562,7 @@ function renderDiesel() {
       '<div class="grow" style="display: flex; flex-direction: column; min-width: 0">' +
         '<span style="font-size: 34px; line-height: 1.1; color: #F3E9D2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">' + esc(st.name) + '</span>' +
         '<span class="muted" style="font-size: 20px">' + esc(st.area || '') + '</span></div>' +
-      '<span class="cz" style="font-size: 72px; line-height: 1; color: #F3E9D2">' + euro(st.price) + '</span></div>';
+      '<span class="cz fprice" style="font-size: 72px; line-height: 1; color: #F3E9D2; white-space: nowrap">' + euro(st.price) + '</span></div>';
   }
   else body = list.map(function (s, i) {
     return '<div class="row" style="gap: 14px; align-items: baseline; font-size: 22px">' +
@@ -1146,13 +1170,26 @@ function load(fresh) {
     DATA = window.SAMPLE_DATA; render();
   }
 }
+var PORTRAIT = null;
 function fit() {
-  // Use the whole screen: 1280 wide, as tall as the screen's shape allows (iPad 4:3 -> 960).
-  var H = Math.max(800, Math.min(1000, Math.round(1280 * window.innerHeight / window.innerWidth)));
-  ['stage', 'day', 'night'].forEach(function (id) { if ($(id)) $(id).style.height = H + 'px'; });
-  var s = Math.min(window.innerWidth / 1280, window.innerHeight / H);
+  // Querformat: 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 960).
+  // Hochformat: 800 breit, alles untereinander (iPad -> 1067, Handy bis 1800).
+  var port = window.innerHeight > window.innerWidth * 1.05;
+  var W = port ? 800 : 1280;
+  var H = port ? Math.max(1000, Math.min(1800, Math.round(800 * window.innerHeight / window.innerWidth)))
+               : Math.max(800, Math.min(1000, Math.round(1280 * window.innerHeight / window.innerWidth)));
+  if (port !== PORTRAIT) {
+    PORTRAIT = port;
+    document.body.classList.toggle('portrait', port);
+    // To-Do wandert im Hochformat nach unten neben den Spritpreis, im Querformat zurück nach links.
+    var todo = $('todo'), fuel = $('diesel');
+    if (todo && fuel) { if (port) fuel.parentNode.insertBefore(todo, fuel); else document.querySelector('.col-l').appendChild(todo); }
+    if (DATA) setTimeout(render, 0);
+  }
+  ['stage', 'day', 'night'].forEach(function (id) { if ($(id)) { $(id).style.height = H + 'px'; $(id).style.width = W + 'px'; } });
+  var s = Math.min(window.innerWidth / W, window.innerHeight / H);
   $('stage').style.transform = 'scale(' + s + ')';
-  $('stage').style.left = Math.round((window.innerWidth - 1280 * s) / 2) + 'px';
+  $('stage').style.left = Math.round((window.innerWidth - W * s) / 2) + 'px';
   $('stage').style.top = Math.round((window.innerHeight - H * s) / 2) + 'px';
 }
 function battery() {
@@ -1173,6 +1210,7 @@ function applyArt() {
   }
 }
 window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 fit(); battery(); render(); applyArt(); load(); soundLabel();
 $('sound').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); openNight(); });
 $('addBtn').onclick = function (e) { e.stopPropagation(); openAdd(0); };
