@@ -481,18 +481,29 @@ function euro(p) {
 }
 
 function renderDiesel() {
-  var f = DATA.diesel, head = '<div class="row" style="gap: 8px">' + svg('fuel', '#C9B37E', 20, 1.6) +
-    '<span class="cz grow" style="font-size: 12px; letter-spacing: .2em; color: #C9B37E">GÜNSTIGSTES ' + esc(String(DATA.fuelLabel || 'Super E5').toUpperCase()) + '</span>' +
-    '<span class="muted" style="font-size: 11px">Tankerkönig</span></div>';
+  var f = DATA.diesel, list = (f && f.stations) || [], one = list.length === 1;
+  var label = String(DATA.fuelLabel || 'Super E5').toUpperCase();
+  var head = '<div class="row" style="gap: 10px">' + svg('fuel', '#C9B37E', 26, 1.6) +
+    '<span class="cz grow" style="font-size: 16px; letter-spacing: .2em; color: #C9B37E">' + (one ? label : 'GÜNSTIGSTES ' + label) + '</span>' +
+    '<span class="muted" style="font-size: 12px">Tankerkönig</span></div>';
   var body;
-  if (!f) body = '<span class="muted">Spritpreise gerade nicht verfügbar</span>';
-  else if (f.missingKey) body = '<span class="muted" style="font-size: 16px">Tankerkönig-API-Key in den Script properties eintragen (TANKERKOENIG_KEY)</span>';
-  else body = (f.stations || []).map(function (s, i) {
-    return '<div class="row" style="gap: 12px; align-items: baseline; font-size: 17px">' +
-      '<span class="cz" style="font-size: 13px; color: #C9B37E; width: 14px">' + (i + 1) + '</span>' +
+  if (!f) body = '<span class="muted" style="font-size: 20px">Spritpreise gerade nicht verfügbar</span>';
+  else if (f.missingKey) body = '<span class="muted" style="font-size: 18px">Tankerkönig-API-Key in den Script properties eintragen (TANKERKOENIG_KEY)</span>';
+  else if (one) {
+    // Eine Tankstelle: groß, damit man den Preis von weitem sieht.
+    var st = list[0];
+    body = '<div class="row" style="gap: 20px; align-items: center; flex: 1">' +
+      '<div class="grow" style="display: flex; flex-direction: column; min-width: 0">' +
+        '<span style="font-size: 34px; line-height: 1.1; color: #F3E9D2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">' + esc(st.name) + '</span>' +
+        '<span class="muted" style="font-size: 20px">' + esc(st.area || '') + '</span></div>' +
+      '<span class="cz" style="font-size: 72px; line-height: 1; color: #F3E9D2">' + euro(st.price) + '</span></div>';
+  }
+  else body = list.map(function (s, i) {
+    return '<div class="row" style="gap: 14px; align-items: baseline; font-size: 22px">' +
+      '<span class="cz" style="font-size: 16px; color: #C9B37E; width: 16px">' + (i + 1) + '</span>' +
       '<span class="grow" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">' + esc(s.name) + (s.area ? ' · ' + esc(s.area) : '') + '</span>' +
-      '<span class="muted" style="font-size: 14px">' + String(s.km).replace('.', ',') + ' km</span>' +
-      '<span class="cz" style="font-size: 20px; width: 84px; text-align: right">' + euro(s.price) + '</span></div>';
+      '<span class="muted" style="font-size: 17px">' + String(s.km).replace('.', ',') + ' km</span>' +
+      '<span class="cz" style="font-size: 30px; width: 120px; text-align: right">' + euro(s.price) + '</span></div>';
   }).join('');
   $('diesel').innerHTML = head + body;
 }

@@ -86,6 +86,6 @@ var CONFIG = {
   FUEL_LAT: 48.7758,               // Suchmittelpunkt, z. B. der eigene Ort
   FUEL_LON: 9.1829,
   FUEL_RADIUS_KM: 10,
-  FUEL_SHOW: 3,
+  FUEL_SHOW: 3,                    // 1 = nur die Tankstelle aus FUEL_ALWAYS_SHOW, groß angezeigt
   FUEL_ALWAYS_SHOW: []   // Tankerkönig-IDs von Tankstellen, die immer angezeigt werden sollen
 };
