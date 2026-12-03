@@ -1158,12 +1158,16 @@ function load(fresh) {
 }
 var PORTRAIT = null;
 function fit() {
-  // Querformat: 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 960).
+  // Querformat: mind. 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 1280 x 960).
   // Hochformat: 800 breit, alles untereinander (iPad -> 1067, Handy bis 1800).
   var port = window.innerHeight > window.innerWidth * 1.05;
-  var W = port ? 800 : 1280;
-  var H = port ? Math.max(1000, Math.min(1800, Math.round(800 * window.innerHeight / window.innerWidth)))
-               : Math.max(800, Math.min(1000, Math.round(1280 * window.innerHeight / window.innerWidth)));
+  var iw = window.innerWidth, ih = window.innerHeight, W, H;
+  if (port) { W = 800; H = Math.max(1000, Math.min(1800, Math.round(800 * ih / iw))); }
+  else {
+    // Querformat: bei breiten Displays (PC, Handy quer) wird das Board breiter statt Ränder zu lassen.
+    H = Math.max(800, Math.min(1000, Math.round(1280 * ih / iw)));
+    W = Math.max(1280, Math.min(1900, Math.round(H * iw / ih)));
+  }
   if (port !== PORTRAIT) {
     PORTRAIT = port;
     document.body.classList.toggle('portrait', port);
