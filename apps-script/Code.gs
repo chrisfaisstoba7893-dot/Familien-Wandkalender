@@ -54,7 +54,6 @@ function getBoardData(key) {
   section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5') + '_' + (CONFIG.FUEL_SHOW || 3) + '_' + (CONFIG.FUEL_ALWAYS_SHOW || []).join(',').slice(0, 80), 900, getFuel_) : null; });
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
-  section_(out, 'chores', function () { return on('chores') && prop_('CHORES_SHEET_ID') ? cached_('chores_v1', 120, getChores_) : null; });
   return out;
 }
 
@@ -190,150 +189,10 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action === 'update') out = updateEvent(body.k, body.ref, body.event);
     else if (body.action === 'delete') out = deleteEvent(body.k, body.ref);
-    else if (body.action === 'chore') out = doneChore(body.k, body.row);
-    else if (body.action === 'redeem') out = redeemReward(body.k, body.row, body.person, body.pin);
     else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin);
     else out = addEvent(body.k, body.event);
   } catch (err) { out = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
-}
-
-// ---------------------------------------------------------------- aufgaben & sterne
-// Eine Google-Tabelle im eigenen Drive: Personen, Aufgaben, Belohnungen, Verlauf.
-// Jede erledigte Aufgabe gibt 1 Stern. Belohnungen kosten Sterne und brauchen die Eltern-PIN.
-var CH_TABS = {
-  Personen: ['Name', 'Symbol', 'Farbe'],
-  Aufgaben: ['Aufgabe', 'Person', 'Wiederholung', 'Aktiv'],
-  Belohnungen: ['Belohnung', 'Sterne', 'Für'],
-  Verlauf: ['Zeitpunkt', 'Person', 'Art', 'Was', 'Sterne']
-};
-
-/** Einmal im Editor ausführen: legt die Tabelle an und merkt sie sich. */
-function setupAufgaben() {
-  var id = prop_('CHORES_SHEET_ID'), ss = null;
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
-  if (!ss) {
-    ss = SpreadsheetApp.create('Familien-Wandkalender – Aufgaben & Sterne');
-    var first = ss.getSheets()[0];
-    Object.keys(CH_TABS).forEach(function (name, i) {
-      var sh = i === 0 ? first.setName(name) : ss.insertSheet(name);
-      sh.getRange(1, 1, 1, CH_TABS[name].length).setValues([CH_TABS[name]]).setFontWeight('bold');
-      sh.setFrozenRows(1);
-    });
-    ss.getSheetByName('Personen').getRange(2, 1, 4, 3).setValues([
-      ['Max', 'king', '#2E7D4F'], ['Erika', 'queen', '#B03A6F'], ['Kind 1', 'sun', '#C9A44C'], ['Kind 2', 'moon', '#4A7FB0']]);
-    ss.getSheetByName('Aufgaben').getRange(2, 1, 5, 4).setValues([
-      ['Zimmer aufräumen', 'Kind 1', 'täglich', true], ['Zähne putzen', 'Kind 2', 'täglich', true],
-      ['Spülmaschine ausräumen', 'Kind 1', 'wöchentlich', true], ['Müll rausbringen', 'Max', 'wöchentlich', true],
-      ['Wäsche aufhängen', 'Erika', 'einmalig', true]]);
-    ss.getSheetByName('Aufgaben').getRange(2, 4, 200, 1).insertCheckboxes();
-    ss.getSheetByName('Aufgaben').getRange(2, 3, 200, 1).setDataValidation(
-      SpreadsheetApp.newDataValidation().requireValueInList(['täglich', 'wöchentlich', 'einmalig'], true).build());
-    ss.getSheetByName('Belohnungen').getRange(2, 1, 4, 3).setValues([
-      ['Eis essen', 5, ''], ['Länger aufbleiben', 10, 'Kind 1'], ['Kinoabend', 20, ''], ['Ausschlafen', 7, 'Max']]);
-    setProp_('CHORES_SHEET_ID', ss.getId());
-  }
-  if (!prop_('PARENT_PIN')) setProp_('PARENT_PIN', '1234');
-  Logger.log('Tabelle: ' + ss.getUrl());
-  Logger.log('Eltern-PIN steht in den Skripteigenschaften unter PARENT_PIN (Start: 1234) – bitte ändern.');
-  Logger.log('In Config.gs unter MODULES "chores: true" setzen, dann neue Version bereitstellen.');
-}
-
-function choresBook_() {
-  var id = prop_('CHORES_SHEET_ID');
-  if (!id) throw new Error('Aufgaben-Tabelle fehlt: im Editor setupAufgaben ausführen');
-  return SpreadsheetApp.openById(id);
-}
-
-function rows_(ss, name) {
-  var sh = ss.getSheetByName(name);
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, CH_TABS[name].length).getValues();
-}
-
-/** Start der laufenden Periode für eine Wiederholung (täglich: heute 0 Uhr, wöchentlich: Montag). */
-function periodStart_(rep, now) {
-  var d = startOfDay_(now);
-  if (/^w/i.test(rep)) { var wd = (d.getDay() + 6) % 7; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - wd); }
-  else if (/^e/i.test(rep)) return new Date(0);
-  return d;
-}
-
-/** Pure: Stand aus den Tabellenzeilen berechnen (testbar ohne Google). */
-function choresState_(people, tasks, rewards, log, now) {
-  var stars = {};
-  people.forEach(function (p) { stars[p.name] = 0; });
-  log.forEach(function (l) { if (l.person in stars) stars[l.person] += Number(l.stars) || 0; });
-  var outTasks = [];
-  tasks.forEach(function (t, i) {
-    if (!t.title || t.active === false) return;
-    var from = periodStart_(t.rep, now).getTime();
-    var done = log.some(function (l) { return l.kind === 'Aufgabe' && l.what === t.title && l.person === t.person && l.at >= from; });
-    outTasks.push({ id: t.row, title: t.title, person: t.person, rep: t.rep || 'einmalig', done: done });
-  });
-  return {
-    people: people.map(function (p) { return { name: p.name, icon: p.icon, color: p.color, stars: stars[p.name] || 0 }; }),
-    tasks: outTasks,
-    rewards: rewards.filter(function (r) { return r.title; }).map(function (r) { return { id: r.row, title: r.title, cost: r.cost, for: r.for }; })
-  };
-}
-
-function readChores_(ss) {
-  var people = rows_(ss, 'Personen').filter(function (r) { return r[0]; }).map(function (r) {
-    return { name: String(r[0]).trim(), icon: String(r[1] || 'sun').trim(), color: String(r[2] || '#C9A44C').trim() };
-  });
-  var tasks = rows_(ss, 'Aufgaben').map(function (r, i) {
-    return { row: i + 2, title: String(r[0]).trim(), person: String(r[1]).trim(), rep: String(r[2] || 'einmalig').trim(), active: r[3] !== false };
-  });
-  var rewards = rows_(ss, 'Belohnungen').map(function (r, i) {
-    return { row: i + 2, title: String(r[0]).trim(), cost: Math.max(1, Math.round(Number(r[1]) || 1)), for: String(r[2] || '').trim() };
-  });
-  var log = rows_(ss, 'Verlauf').map(function (r, i) {
-    return { row: i + 2, at: new Date(r[0]).getTime(), person: String(r[1]).trim(), kind: String(r[2]).trim(), what: String(r[3]).trim(), stars: Number(r[4]) || 0 };
-  });
-  return { people: people, tasks: tasks, rewards: rewards, log: log };
-}
-
-function getChores_() {
-  var d = readChores_(choresBook_());
-  return choresState_(d.people, d.tasks, d.rewards, d.log, new Date());
-}
-
-/** Aufgabe abhaken (1 Stern) – nochmal tippen nimmt es zurück (nur in derselben Periode). */
-function doneChore(key, row) {
-  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  var lock = LockService.getScriptLock(); lock.waitLock(10000);
-  try {
-    var ss = choresBook_(), d = readChores_(ss);
-    var t = d.tasks.filter(function (x) { return x.row === Number(row); })[0];
-    if (!t || !t.title) throw new Error('Aufgabe nicht gefunden');
-    var from = periodStart_(t.rep, new Date()).getTime();
-    var mine = d.log.filter(function (l) { return l.kind === 'Aufgabe' && l.what === t.title && l.person === t.person && l.at >= from; });
-    var sh = ss.getSheetByName('Verlauf');
-    if (mine.length) sh.deleteRow(mine[mine.length - 1].row);
-    else sh.appendRow([new Date(), t.person, 'Aufgabe', t.title, 1]);
-  } finally { lock.releaseLock(); }
-  CacheService.getScriptCache().remove('chores_v1');
-  return getBoardData(key);
-}
-
-/** Belohnung einlösen: Eltern-PIN nötig, genug Sterne nötig. */
-function redeemReward(key, row, person, pin) {
-  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  if (String(pin || '') !== String(prop_('PARENT_PIN') || '1234')) throw new Error('PIN falsch');
-  var lock = LockService.getScriptLock(); lock.waitLock(10000);
-  try {
-    var ss = choresBook_(), d = readChores_(ss), st = choresState_(d.people, d.tasks, d.rewards, d.log, new Date());
-    var r = d.rewards.filter(function (x) { return x.row === Number(row); })[0];
-    if (!r) throw new Error('Belohnung nicht gefunden');
-    if (r.for && r.for !== person) throw new Error('Diese Belohnung ist für ' + r.for);
-    var p = st.people.filter(function (x) { return x.name === person; })[0];
-    if (!p) throw new Error('Person nicht gefunden');
-    if (p.stars < r.cost) throw new Error('Noch nicht genug Sterne (' + p.stars + ' von ' + r.cost + ')');
-    ss.getSheetByName('Verlauf').appendRow([new Date(), person, 'Belohnung', r.title, -r.cost]);
-  } finally { lock.releaseLock(); }
-  CacheService.getScriptCache().remove('chores_v1');
-  return getBoardData(key);
 }
 
 function section_(out, name, fn) {

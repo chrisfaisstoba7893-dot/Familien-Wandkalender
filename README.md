@@ -12,7 +12,6 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
-- **Aufgaben & Sterne** für Kinder und Eltern: jede erledigte Aufgabe gibt 1 Stern, Belohnungen werden mit Eltern-PIN eingelöst. Gepflegt in einer Google-Tabelle (im Editor `setupAufgaben` ausführen).
 
 ## Einrichtung in Kürze
 

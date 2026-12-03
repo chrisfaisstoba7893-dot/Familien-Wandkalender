@@ -26,8 +26,7 @@ var CONFIG = {
     bus: false,      // Bus (nur Großbritannien)
     fuel: true,      // günstigster Sprit (Tankerkönig)
     notices: true,   // Notizen (Todoist oder Google Tasks)
-    dinners: true,   // Abendessen der Woche (Todoist)
-    chores: true     // Aufgaben & Sterne (vorher im Editor setupAufgaben ausführen)
+    dinners: true    // Abendessen der Woche (Todoist)
   },
 
   // ---- Ruhezeit (Nachtmodus). Lässt sich auch am Board ändern: auf die Uhr tippen.
