@@ -58,6 +58,7 @@
   .titem.ok .tt { text-decoration: line-through; color: #8C86A8; }
   #todo .tmore { font-size: 17px; color: #C9B37E; cursor: pointer; padding-top: 2px; }
   #todoAll .titem { border-bottom: 1px solid #3A3558; }
+  #today::-webkit-scrollbar { display: none; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
   #remind .rbox { width: 820px; background: #23203A; border: 2px solid #C9A44C; border-radius: 22px; padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
@@ -99,7 +100,7 @@
       <div id="binsTonight"></div>
       <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden">
         <div class="row" style="justify-content: space-between; align-items: center"><div id="todayLabel" class="label">HEUTE</div><span id="sound"></span></div>
-        <div id="today" style="display: flex; flex-direction: column; gap: 10px"></div>
+        <div id="todayWrap" style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column"><div id="today" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px"></div><div id="todayMore" style="display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none; background: linear-gradient(rgba(28,26,46,0), rgba(28,26,46,.95)); color: #C9B37E; font-size: 15px; text-align: center; padding-top: 22px; box-sizing: border-box">▾ weitere Termine – nach oben wischen</div></div>
       </div>
       <div id="todo" class="box" style="display: none"></div>
     </section>
@@ -393,6 +394,10 @@ function evRow(title, who, time, color, tint, icon, ei) {
     '<span class="w">' + esc(who) + '</span></div><span class="time">' + esc(time) + '</span></div>';
 }
 
+function todayHint() {
+  var tl = $('today'), m = $('todayMore'); if (!tl || !m) return;
+  m.style.display = tl.scrollHeight - tl.scrollTop - tl.clientHeight > 8 ? 'block' : 'none';
+}
 function renderToday(now, mins) {
   var evening = mins >= 17 * 60;
   $('todayLabel').textContent = evening ? 'HEUTE ABEND' : 'HEUTE';
@@ -405,14 +410,18 @@ function renderToday(now, mins) {
   }
   var evs = (DATA.calendar && DATA.calendar.events) || [];
   evs.filter(function (e) { return dayKey(e.start) === today && (e.allDay || e.end > now); })
-     .slice(0, 4).forEach(function (e) {
+     .forEach(function (e) {
        var pp = person(e.who);
        rows.push(evRow(e.title, pp.name, e.allDay ? 'Ganztägig' : hm(e.start), pp.color, pp.tint, pp.icon, evs.indexOf(e)));
      });
   var tea = (DATA.dinners || {})[isoKey(now)];
   if (tea && mins < 21 * 60) rows.push(evRow(tea, 'Abendessen', 'Heute', '#8A6A3A', '#EFE4C6', 'dinner'));
   if (!rows.length) rows.push('<div class="muted" style="font-size: 19px; font-style: italic; padding: 6px 2px">Heute nichts weiter geplant</div>');
-  $('today').innerHTML = rows.slice(0, 4).join('');
+  // Scrollbar: Position beim Neuzeichnen beibehalten, unten ein Hinweis, wenn es weitergeht.
+  var tl = $('today'), keep = tl.scrollTop;
+  tl.innerHTML = rows.join('');
+  tl.scrollTop = keep;
+  todayHint();
 }
 
 function renderF1(now) {
@@ -1092,6 +1101,7 @@ $('week').addEventListener('click', function (e) {
   var r = tapped(e, this, 'data-off');
   if (r) openAdd(Number(r.getAttribute('data-off')));
 });
+$('today').addEventListener('scroll', function () { LAST_TOUCH = Date.now(); todayHint(); });
 $('today').addEventListener('click', function (e) { if (!tapEvent(e, this)) openAdd(0); });
 setInterval(render, 15000);
 setInterval(load, REFRESH_MS);
