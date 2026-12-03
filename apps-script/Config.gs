@@ -1,0 +1,83 @@
+/**
+ * FAMILY DASHBOARD: Einstellungen
+ * =========================================================================
+ * Einzige Datei, die man anpassen muss. Schlüssel (z. B. TANKERKOENIG_KEY)
+ * gehören NICHT hierher, sondern in Projekteinstellungen > Skripteigenschaften.
+ * Was leer oder ausgeschaltet ist, erscheint einfach nicht auf dem Board.
+ */
+
+// Personen auf dem Board. "owner" = das Google-Konto, in dem dieses Skript läuft.
+// Eine Person ohne Namen ('') wird in der Legende nicht angezeigt.
+// Symbole: king, queen, cat, car, candle (Haus), sun, moon, fuel, bin, frost, dinner.
+var PEOPLE = {
+  owner:    { name: 'Person 1', color: '#2E7D4F', tint: '#DCEBDF', icon: 'king' },
+  commuter: { name: 'Person 2', color: '#B03A6F', tint: '#F3DDE7', icon: 'queen' },
+  family:   { name: 'Familie', color: '#7A5C12', tint: '#EFE4C6', icon: 'candle' }
+};
+
+var CONFIG = {
+  TIMEZONE: 'Europe/Berlin',
+
+  // Bereiche ein- (true) oder ausschalten (false).
+  MODULES: {
+    commute: false,  // Fahrzeit zur Arbeit
+    bins: false,     // Müllabfuhr
+    f1: false,       // Formel 1
+    bus: false,      // Bus (nur Großbritannien)
+    fuel: true,      // günstigster Sprit (Tankerkönig)
+    notices: true,   // Notizen (Todoist oder Google Tasks)
+    dinners: true    // Abendessen der Woche (Todoist)
+  },
+
+  // ---- Ruhezeit (Nachtmodus). Lässt sich auch am Board ändern: auf die Uhr tippen.
+  NIGHT_FROM: '00:30',
+  NIGHT_TO: '05:00',
+
+  // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
+  COMMUTER_CALENDAR: '',   // E-Mail des Google-Kalenders von Person 2 (für dich freigegeben)
+  FAMILY_CALENDAR: '',     // E-Mail oder Name des Familienkalenders (für dich freigegeben)
+
+  // ---- Wetter
+  PLACES: [
+    { name: 'MUSTERSTADT', lat: 48.7758, lon: 9.1829 }   // eigenen Ort eintragen (Breiten-/Längengrad)
+  ],
+
+  // ---- Arbeitsweg (ausgeschaltet; nur nötig, wenn commute: true)
+  HOME: '',
+  WORK: '',
+  USUAL_ROADS: [],
+  WORK_DAYS: [1, 2, 3, 4, 5],
+  START_TIME: '07:00',
+  FINISH_TIME: '16:00',
+  BUFFER_MIN: 10,
+  FROST_TEMP: 3,
+  FROST_EXTRA_MIN: 5,
+  MORNING_WATCH_FROM: '06:00',
+  AFTERNOON_WATCH_FROM: '15:20',
+  AFTERNOON_LAST_ALERT: '15:50',
+  ALERT_DELAY_MIN: 10,
+  ALERT_SAVING_MIN: 7,
+  DAY_OFF_WORDS: ['urlaub', 'frei', 'krank', 'feiertag'],
+
+  // ---- Müllabfuhr (ausgeschaltet)
+  BIN_DAY: 0,
+  BIN_CYCLE: [],
+  BIN_CYCLE_START: '2026-01-02',
+  BIN_EVERY_WEEK: '',
+  BIN_MOVES: {},
+
+  // ---- Bus (ausgeschaltet)
+  BUS_STOP_ATCO: '',
+  BUS_STOP_NAME: '',
+  BUS_LINE: '',
+  BUS_HIDE_DESTINATION: '',
+
+  // ---- Spritpreise (Tankerkönig). Sorten: 'e5', 'e10', 'diesel'
+  FUEL_TYPE: 'e10',
+  FUEL_LABEL: 'Super E10',
+  FUEL_LAT: 48.7758,               // Suchmittelpunkt, z. B. der eigene Ort
+  FUEL_LON: 9.1829,
+  FUEL_RADIUS_KM: 10,
+  FUEL_SHOW: 3,
+  FUEL_ALWAYS_SHOW: []   // Tankerkönig-IDs von Tankstellen, die immer angezeigt werden sollen
+};
