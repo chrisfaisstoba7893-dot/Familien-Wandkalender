@@ -13,6 +13,12 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
+- **Erinnerungen** mit Gong (3×) und Ansage per Sprachausgabe, Zeit aus Google übernommen (sonst 30 Min). Mehrere gleichzeitig stehen in einem Fenster, jede mit eigenem Countdown und eigenem ✕.
+- **Terminbeginn:** tiefer Gong und Ansage („Jetzt beginnt: …“); der laufende Termin blinkt rot in „Heute“.
+- **Einstellungen am Board** (auf die Uhr tippen): Hintergrund, Display abdunkeln (15 Sek bis 10 Min oder eigene Zeit), Erinnerungston und Vorlesen an/aus, Ruhezeit.
+- **Quer- und Hochformat:** passt sich automatisch an Tablet, Handy und PC an und dreht mit.
+- **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
+- **Ohne Google-Rahmen:** `web/index.html` über GitHub Pages öffnen und den eigenen Board-Link einmal mit `?link=` anhängen (wird nur auf dem Gerät gespeichert).
 - **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
 
 ## Einrichtung in Kürze
