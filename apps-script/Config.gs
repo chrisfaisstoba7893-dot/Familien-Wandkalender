@@ -26,7 +26,8 @@ var CONFIG = {
     bus: false,      // Bus (nur Großbritannien)
     fuel: true,      // günstigster Sprit (Tankerkönig)
     notices: true,   // Notizen (Todoist oder Google Tasks)
-    dinners: true    // Abendessen der Woche (Todoist)
+    dinners: true,   // Abendessen der Woche (Todoist)
+    todo: true       // To-Do-Liste (Google Tasks; vorher im Editor setupTodo ausführen)
   },
 
   // ---- Ruhezeit (Nachtmodus). Lässt sich auch am Board ändern: auf die Uhr tippen.
@@ -43,6 +44,9 @@ var CONFIG = {
   // Eigener Richtwert je Person (Minuten), z. B. { commuter: 15, family: 60 }.
   // Gilt, wenn Google für deren Termine nichts liefert. Leer = REMINDER_DEFAULT_MIN.
   REMINDER_BY_PERSON: {},
+
+  // ---- To-Do-Liste: Name der Liste in Google Tasks (wird bei Bedarf angelegt).
+  TODO_LIST: 'To-Do',
 
   // ---- Kalender. Der Standardkalender dieses Google-Kontos ist immer dabei.
   COMMUTER_CALENDAR: '',   // E-Mail von Erikas Google-Kalender (für dich freigegeben)

@@ -54,6 +54,7 @@ function getBoardData(key) {
   section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5') + '_' + (CONFIG.FUEL_SHOW || 3) + '_' + (CONFIG.FUEL_ALWAYS_SHOW || []).join(',').slice(0, 80), 900, getFuel_) : null; });
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
+  section_(out, 'todos', function () { return on('todo') && typeof Tasks !== 'undefined' ? cached_('todo_v1', 60, getTodos_) : null; });
   return out;
 }
 
@@ -189,11 +190,78 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action === 'update') out = updateEvent(body.k, body.ref, body.event);
     else if (body.action === 'delete') out = deleteEvent(body.k, body.ref);
+    else if (body.fn && TODO_API[body.fn]) out = TODO_API[body.fn].apply(null, [body.k].concat(body.args || []));
     else if (body.action === 'night') out = setNight(body.k, body.from, body.to, body.off, body.theme, body.soundOff, body.dimMin);
     else out = addEvent(body.k, body.event);
   } catch (err) { out = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// ---------------------------------------------------------------- to-do-liste (Google Tasks)
+// Die Liste heißt CONFIG.TODO_LIST (Standard "To-Do") und ist mit der Google-Tasks-App
+// und Google Kalender auf dem Handy synchron. Am Board: eintragen, abhaken, ändern, löschen.
+
+/** Einmal im Editor ausführen: legt die Liste an (falls nötig) und erteilt die Berechtigung. */
+function setupTodo() {
+  Logger.log('To-Do-Liste: "' + todoList_().title + '" – in der Google-Tasks-App zu finden.');
+  Logger.log('In Config.gs unter MODULES "todo: true" setzen, dann neue Version bereitstellen.');
+}
+
+function todoList_() {
+  var name = CONFIG.TODO_LIST || 'To-Do', id = prop_('TODO_LIST_ID');
+  if (id) { try { return Tasks.Tasklists.get(id); } catch (e) {} }
+  var lists = Tasks.Tasklists.list({ maxResults: 100 }).items || [];
+  var l = lists.filter(function (x) { return x.title.toLowerCase() === name.toLowerCase(); })[0];
+  if (!l) l = Tasks.Tasklists.insert({ title: name });
+  setProp_('TODO_LIST_ID', l.id);
+  return l;
+}
+
+function getTodos_() {
+  var id = todoList_().id, out = [], token;
+  do {
+    var res = Tasks.Tasks.list(id, { showCompleted: false, showHidden: false, maxResults: 100, pageToken: token });
+    (res.items || []).forEach(function (t) {
+      if (t.title && t.status !== 'completed') out.push({ id: t.id, title: t.title, due: t.due || '', pos: t.position || '' });
+    });
+    token = res.nextPageToken;
+  } while (token);
+  out.sort(function (a, b) { return a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0; });
+  return out.map(function (t) { return { id: t.id, title: t.title, due: t.due }; });
+}
+
+function todoDone_(key) {
+  CacheService.getScriptCache().remove('todo_v1');
+  return getBoardData(key);
+}
+function todoText_(t) {
+  t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!t) throw new Error('Bitte etwas eintragen');
+  return t;
+}
+
+function addTodo(key, title) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  Tasks.Tasks.insert({ title: todoText_(title) }, todoList_().id);
+  return todoDone_(key);
+}
+function checkTodo(key, id) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  Tasks.Tasks.patch({ status: 'completed' }, todoList_().id, String(id));
+  return todoDone_(key);
+}
+function renameTodo(key, id, title) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  Tasks.Tasks.patch({ title: todoText_(title) }, todoList_().id, String(id));
+  return todoDone_(key);
+}
+function deleteTodo(key, id) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  Tasks.Tasks.remove(todoList_().id, String(id));
+  return todoDone_(key);
+}
+/** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
+var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo };
 
 function section_(out, name, fn) {
   try { out[name] = fn(); } catch (err) { out[name] = null; out.errors[name] = String(err && err.message || err); }

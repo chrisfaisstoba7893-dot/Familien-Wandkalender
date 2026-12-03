@@ -12,6 +12,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Günstigster Sprit** (Super E5, E10 oder Diesel) über Tankerkönig / MTS-K; eine Lieblingstankstelle wird immer angezeigt
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
+- **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
 
 ## Einrichtung in Kürze
 

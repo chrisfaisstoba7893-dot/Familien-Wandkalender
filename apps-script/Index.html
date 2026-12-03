@@ -43,6 +43,16 @@
   .addbtn { width: 40px; height: 40px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 28px; line-height: 40px; padding: 0; cursor: pointer; }
   .wk, #today, .chip, .ev { cursor: pointer; }
   #clock { cursor: pointer; }
+  #todo { padding: 14px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
+  #todo .th { display: flex; align-items: center; gap: 10px; }
+  #todo .tplus { margin-left: auto; width: 38px; height: 38px; border-radius: 999px; border: 0; background: #7A5C12; color: #F3E9D2; font-size: 26px; line-height: 38px; padding: 0; cursor: pointer; }
+  .titem { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 22px; color: #F3E9D2; }
+  .titem .tb { width: 28px; height: 28px; flex: none; border-radius: 999px; border: 2px solid #A9A2C6; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .titem .tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .titem.ok .tb { background: #C9A44C; border-color: #C9A44C; }
+  .titem.ok .tt { text-decoration: line-through; color: #8C86A8; }
+  #todo .tmore { font-size: 17px; color: #C9B37E; cursor: pointer; padding-top: 2px; }
+  #todoAll .titem { border-bottom: 1px solid #3A3558; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
   #remind .rbox { width: 820px; background: #23203A; border: 2px solid #C9A44C; border-radius: 22px; padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
@@ -86,6 +96,7 @@
         <div class="row" style="justify-content: space-between; align-items: center"><div id="todayLabel" class="label">HEUTE</div><span id="sound"></span></div>
         <div id="today" style="display: flex; flex-direction: column; gap: 10px"></div>
       </div>
+      <div id="todo" class="box" style="display: none"></div>
     </section>
 
     <section class="col-r">
@@ -311,6 +322,8 @@ function render() {
   renderF1(now);
   renderWeek(now);
   fitWeek();
+  renderTodo();
+  if ($('todoAll') && !$('addSheet')) drawTodoAll();
   renderBus(now);
   renderDiesel();
   parchBg();
@@ -799,6 +812,7 @@ function setDim(on) {
 }
 function checkDim() {
   var m = DATA && DATA.dimMin;
+  if ($('todoAll') && Date.now() - LAST_TOUCH > 5 * 60000) closeTodoAll();
   if (!m || $('addSheet') || $('remind')) { if (DIMMED) setDim(false); return; }
   if (!DIMMED && Date.now() - LAST_TOUCH > m * 60000) setDim(true);
 }
@@ -812,6 +826,119 @@ function touched(e) {
 document.addEventListener('click', touched, true);
 document.addEventListener('touchstart', function () { LAST_TOUCH = Date.now(); }, true);
 setInterval(checkDim, 10000);
+
+
+// ------------------------------------------------------------ to-do-liste
+var TODO_SHOW = 3;
+function todoRow(t) {
+  return '<div class="titem" data-tid="' + esc(t.id) + '"><span class="tb" data-tcheck="1"></span><span class="tt">' + esc(t.title) + '</span></div>';
+}
+function renderTodo() {
+  var el = $('todo'), list = DATA && DATA.todos;
+  if (!el) return;
+  if (!list) { el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+  el.innerHTML = '<div class="th"><span class="label">TO-DO</span><span class="muted" style="font-size: 15px">' +
+      (list.length ? list.length + ' offen' : 'alles erledigt') + '</span><button class="tplus" id="todoAdd" aria-label="To-Do eintragen">+</button></div>' +
+    list.slice(0, TODO_SHOW).map(todoRow).join('') +
+    (list.length > TODO_SHOW ? '<div class="tmore" id="todoMore">+ ' + (list.length - TODO_SHOW) + ' weitere · alle anzeigen</div>' : '') +
+    (list.length ? '' : '<div class="muted" style="font-size: 18px; padding: 4px 0">Nichts zu tun. Mit + etwas eintragen.</div>');
+  $('todoAdd').onclick = function (e) { e.stopPropagation(); todoForm(null); };
+  if ($('todoMore')) $('todoMore').onclick = openTodoAll;
+  bindTodo(el);
+}
+/** Abhaken (Kreis) oder Ändern (Text) in einer Liste von To-Dos. */
+function bindTodo(root) {
+  var items = root.querySelectorAll('.titem');
+  for (var i = 0; i < items.length; i++) {
+    items[i].querySelector('.tb').onclick = function (e) {
+      e.stopPropagation();
+      var row = this.parentNode, id = row.getAttribute('data-tid');
+      if (row.className.indexOf('ok') !== -1) return;
+      row.className += ' ok'; this.innerHTML = '<span style="color: #1C1A2E; font-size: 16px">✓</span>';
+      todoCall('checkTodo', [id], function () { if ($('todoAll')) drawTodoAll(); },
+        function (m) { row.className = 'titem'; alertTodo(m); });
+    };
+    items[i].querySelector('.tt').onclick = function (e) {
+      e.stopPropagation();
+      var id = this.parentNode.getAttribute('data-tid');
+      var t = (DATA.todos || []).filter(function (x) { return x.id === id; })[0];
+      if (t) todoForm(t);
+    };
+  }
+}
+function alertTodo(m) { var el = $('addMsg'); if (el) el.textContent = m || 'Das hat nicht geklappt.'; }
+/** Eintragen (t = null) oder Ändern/Löschen eines To-Dos. */
+function todoForm(t) {
+  if ($('addSheet')) closeAdd();
+  ADD = { todo: true };
+  var el = document.createElement('div');
+  el.id = 'addSheet';
+  el.innerHTML = '<div class="sheet" style="width: 640px">' +
+    '<h3>' + (t ? 'To-Do ändern' : 'Neues To-Do') + '</h3>' +
+    '<div><div class="lbl">WAS IST ZU TUN</div><input id="todoText" type="text" maxlength="200" autocomplete="off" placeholder="z. B. Geschenk für Oma besorgen"></div>' +
+    '<div class="btns">' + (t ? '<button class="del" id="todoDel">Löschen</button>' : '') + '<span id="addMsg" class="msg"></span>' +
+      '<button class="cancel" id="addCancel">Abbrechen</button><button class="save" id="addSave">' + (t ? 'Speichern' : 'Eintragen') + '</button></div></div>';
+  $('stage').appendChild(el);
+  $('todoText').value = t ? t.title : '';
+  el.addEventListener('click', function (e) { if (e.target === el) closeAdd(); });
+  $('addCancel').onclick = closeAdd;
+  var busy = function (b, txt) { var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].disabled = true; b.textContent = txt; };
+  var free = function (b, txt, m) { var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].disabled = false; b.textContent = txt; alertTodo(m); };
+  var after = function () { closeAdd(); if ($('todoAll')) drawTodoAll(); };
+  var save = function () {
+    var v = $('todoText').value.trim(), b = $('addSave');
+    if (!v) { alertTodo('Bitte etwas eintragen.'); return; }
+    busy(b, 'Speichert …');
+    todoCall(t ? 'renameTodo' : 'addTodo', t ? [t.id, v] : [v], after, function (m) { free(b, t ? 'Speichern' : 'Eintragen', m); });
+  };
+  $('addSave').onclick = save;
+  $('todoText').onkeydown = function (e) { if (e.key === 'Enter') save(); };
+  if (t) $('todoDel').onclick = function () {
+    if (!this.getAttribute('data-sure')) { this.setAttribute('data-sure', '1'); this.textContent = 'Wirklich löschen?'; return; }
+    var b = this; busy(b, 'Löscht …');
+    todoCall('deleteTodo', [t.id], after, function (m) { free(b, 'Löschen', m); b.removeAttribute('data-sure'); });
+  };
+  setTimeout(function () { try { $('todoText').focus(); } catch (e) {} }, 50);
+}
+/** Alle To-Dos in einer großen Liste. */
+function openTodoAll() {
+  if ($('todoAll')) return;
+  var el = document.createElement('div');
+  el.id = 'todoAll';
+  el.style.cssText = 'position: absolute; inset: 0; z-index: 19; background: rgba(10, 8, 22, .72); display: flex; align-items: center; justify-content: center';
+  $('stage').appendChild(el);
+  el.addEventListener('click', function (e) { if (e.target === el) closeTodoAll(); });
+  drawTodoAll();
+}
+function closeTodoAll() { var el = $('todoAll'); if (el) el.parentNode.removeChild(el); }
+function drawTodoAll() {
+  var el = $('todoAll'); if (!el) return;
+  var list = (DATA && DATA.todos) || [];
+  el.innerHTML = '<div style="width: 760px; max-height: 860px; background: #23203A; border: 1px solid #C9A44C; border-radius: 18px; padding: 26px 30px; display: flex; flex-direction: column; gap: 14px">' +
+    '<div class="row" style="align-items: center; gap: 12px"><span class="cz" style="font-size: 26px; color: #F3E9D2">To-Do</span>' +
+      '<span class="muted" style="font-size: 17px">' + list.length + ' offen · Kreis antippen = erledigt, Text antippen = ändern</span></div>' +
+    '<div id="todoAllList" style="overflow: auto; min-height: 0">' + (list.map(todoRow).join('') || '<div class="muted" style="font-size: 20px">Alles erledigt.</div>') + '</div>' +
+    '<div class="row" style="gap: 12px; justify-content: flex-end"><button id="todoAllAdd" style="font: inherit; font-size: 20px; padding: 12px 22px; border-radius: 10px; border: 1px solid #C9A44C; background: transparent; color: #E8C66A; cursor: pointer">+ Neues To-Do</button>' +
+      '<button id="todoAllClose" style="font: inherit; font-size: 20px; padding: 12px 22px; border-radius: 10px; border: 0; background: #C9A44C; color: #1C1A2E; font-weight: 600; cursor: pointer">Schließen</button></div></div>';
+  $('todoAllClose').onclick = closeTodoAll;
+  $('todoAllAdd').onclick = function () { todoForm(null); };
+  bindTodo($('todoAllList'));
+}
+/** Aufruf an Google Tasks, danach Board neu zeichnen. */
+function todoCall(fn, args, ok, fail) {
+  var done = function (d) { if (d && typeof d === 'object') { DATA = d; render(); } ok && ok(); };
+  var bad = function (m) { fail && fail(m || 'Das hat nicht geklappt.'); };
+  if (window.google && google.script && google.script.run) {
+    var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (e) { bad(e && e.message); });
+    r[fn].apply(r, [BOARD_KEY].concat(args));
+  } else if (API_URL) {
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: BOARD_KEY, fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.error) bad(d.error); else done(d); })
+      .catch(function () { bad(); });
+  } else bad('Keine Verbindung.');
+}
 
 // ------------------------------------------------------------ night mode
 var starsMade = false;
