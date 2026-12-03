@@ -288,6 +288,7 @@ function render() {
   applyNight();
   if (DATA && DATA.theme && DATA.theme !== THEME && !(ADD && ADD.night)) applyTheme(DATA.theme);
   if (DATA) checkReminders();   // auch nachts; eine Erinnerung weckt das Board
+  soundLabel();
   var night = isNight(mins) && Date.now() > WAKE_UNTIL;
   $('day').className = night ? 'hidden' : '';
   $('night').className = night ? '' : 'hidden';
@@ -615,7 +616,7 @@ function sendBoard(fn, args, btn, label) {
     r[fn].apply(r, [BOARD_KEY].concat(args));
   } else if (API_URL) {
     var body = { k: BOARD_KEY, action: { addEvent: 'add', updateEvent: 'update', deleteEvent: 'delete', setNight: 'night' }[fn] };
-    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; }
+    if (fn === 'setNight') { body.from = args[0]; body.to = args[1]; body.off = args[2]; body.theme = args[3]; body.soundOff = args[4]; }
     else if (fn === 'addEvent') body.event = args[0]; else { body.ref = args[0]; body.event = args[1]; }
     fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
@@ -658,12 +659,13 @@ function openDay(off) {
 function openNight() {
   if ($('addSheet')) return;
   var n = (DATA && DATA.night) || { from: '00:30', to: '05:00', off: false };
-  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME };
+  ADD = { night: true, off: !!n.off, theme: THEME, was: THEME, soundOff: !!(DATA && DATA.soundOff) };
   var el = document.createElement('div');
   el.id = 'addSheet';
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
     '<h3>Einstellungen</h3>' +
     '<div><div class="lbl">HINTERGRUND</div><div id="thList" class="opts"></div></div>' +
+    '<div><div class="lbl">ERINNERUNGSTON</div><div class="opts"><button class="opt" id="sOn">An</button><button class="opt" id="sOff">Aus</button></div></div>' +
     '<div class="lbl" style="margin-bottom: -8px">RUHEZEIT</div>' +
     '<p class="note">In dieser Zeit zeigt das Board nur Uhr und Mond.</p>' +
     '<div class="row" style="gap: 12px; align-items: flex-end">' +
@@ -680,6 +682,7 @@ function openNight() {
     $('nOff').className = 'opt' + (ADD.off ? ' on' : '');
     $('nFrom').disabled = $('nTo').disabled = ADD.off;
     $('nFrom').style.opacity = $('nTo').style.opacity = ADD.off ? '.4' : '1';
+    $('sOn').className = 'opt' + (ADD.soundOff ? '' : ' on'); $('sOff').className = 'opt' + (ADD.soundOff ? ' on' : '');
     $('thList').innerHTML = Object.keys(THEMES).filter(function (k) { return k !== 'foto' || (DATA && DATA.bgPhoto); }).map(function (k) {
       return '<button class="opt' + (ADD.theme === k ? ' on' : '') + '" data-th="' + k + '">' + THEMES[k].name + '</button>';
     }).join('');
@@ -687,6 +690,8 @@ function openNight() {
     for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { ADD.theme = this.getAttribute('data-th'); applyTheme(ADD.theme); draw(); };
   };
   $('nOff').onclick = function () { ADD.off = !ADD.off; draw(); };
+  $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
+  $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
   var cancel = function () { applyTheme(ADD.was); closeAdd(); };
   el.addEventListener('click', function (e) { if (e.target === el) cancel(); });
   $('addCancel').onclick = cancel;
@@ -694,8 +699,8 @@ function openNight() {
     var f = $('nFrom').value, t = $('nTo').value;
     if (!ADD.off && (!f || !t)) { $('addMsg').textContent = 'Bitte beide Uhrzeiten wählen.'; return; }
     if (!ADD.off && f === t) { $('addMsg').textContent = 'Beginn und Ende dürfen nicht gleich sein.'; return; }
-    if (DATA) DATA.theme = ADD.theme;
-    sendBoard('setNight', [f, t, ADD.off, ADD.theme], $('addSave'), 'Speichern');
+    if (DATA) { DATA.theme = ADD.theme; DATA.soundOff = ADD.soundOff; }
+    sendBoard('setNight', [f, t, ADD.off, ADD.theme, ADD.soundOff], $('addSave'), 'Speichern');
   };
   draw();
 }
@@ -706,6 +711,7 @@ function openNight() {
 var AUDIO = null, SOUND_ON = false, REMINDED = {};
 function soundLabel() {
   var el = $('sound'); if (!el) return;
+  if (DATA && DATA.soundOff) { el.innerHTML = svg('bell', '#7D7698', 16, 2) + ' Erinnerungston aus'; el.style.color = '#7D7698'; return; }
   el.innerHTML = SOUND_ON ? svg('bell', '#C9B37E', 16, 2) + ' Ton an' : svg('bell', '#D9574C', 16, 2) + ' Ton aus · antippen';
   el.style.color = SOUND_ON ? '#C9B37E' : '#F2B3AC';
 }
@@ -720,7 +726,7 @@ function unlockAudio() {
   } catch (e) {}
 }
 function chime() {
-  if (!AUDIO) return;
+  if (!AUDIO || (DATA && DATA.soundOff)) return;
   try {
     if (AUDIO.state === 'suspended') AUDIO.resume();
     var t0 = AUDIO.currentTime + 0.05;
@@ -867,6 +873,7 @@ function applyArt() {
 }
 window.addEventListener('resize', fit);
 fit(); battery(); render(); applyArt(); load(); soundLabel();
+$('sound').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); openNight(); });
 $('addBtn').onclick = function (e) { e.stopPropagation(); openAdd(0); };
 $('clock').addEventListener('click', openNight);
 $('night').addEventListener('click', function () { WAKE_UNTIL = Date.now() + 5 * 60000; render(); });
