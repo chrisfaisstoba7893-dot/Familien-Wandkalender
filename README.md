@@ -18,7 +18,6 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Einstellungen am Board** (auf die Uhr tippen): Hintergrund (Schwarzwald mit eigenem Bild, Sterne, Nachtblau, Schwarz), Display abdunkeln (15 Sek bis 10 Min), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.
 - **Quer- und Hochformat:** passt sich automatisch an Tablet, Handy und PC an und dreht mit.
 - **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
-- **Android-App (APK):** unter *Releases* → `Familien-Wandkalender.apk`. Vollbild, Ton ohne Antippen, Vorlesen über die Android-Sprachausgabe, Display bleibt an und wird beim Abdunkeln wirklich dunkel. Beim ersten Start den eigenen Board-Link einfügen; Zurück-Taste öffnet das Menü (neu laden, Link ändern, beenden). Gebaut wird sie automatisch aus [`android/`](android).
 - **Ohne Google-Rahmen:** `web/index.html` über GitHub Pages öffnen und den eigenen Board-Link einmal mit `?link=` anhängen (wird nur auf dem Gerät gespeichert).
 - **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
 
