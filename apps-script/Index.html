@@ -63,6 +63,8 @@
   #today::-webkit-scrollbar { display: none; }
   #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #remind .rlist { display: flex; flex-direction: column; gap: 16px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #remind .ritem + .ritem { border-top: 1px solid rgba(201,164,76,.35); padding-top: 16px; }
   #remind .rbox { width: 820px; background: #23203A; border: 2px solid #C9A44C; border-radius: 22px; padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #sound { font-size: 15px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   #addSheet .note { font-size: 17px; color: #A9A2C6; margin: -6px 0 0; }
@@ -819,45 +821,57 @@ function checkBinReminder() {
   showBinReminder(types, lines.length ? lines : [b.label]);
 }
 function showBinReminder(types, lines) {
-  var old = $('remind'); if (old) old.parentNode.removeChild(old);
-  var el = document.createElement('div');
-  el.id = 'remind';
-  el.innerHTML = '<div class="rbox">' +
-    '<div class="row" style="gap: 14px; align-items: center">' + svg('bell', '#C9A44C', 44, 2) +
-    '<span class="cz" style="font-size: 18px; letter-spacing: .25em; color: #C9B37E">MORGEN ABHOLUNG</span></div>' +
-    lines.map(function (l, i) {
-      var st = BIN_STYLE[types[i]];
-      return '<div class="row" style="gap: 16px; align-items: center; font-size: 46px; line-height: 1.15; color: #F3E9D2">' +
-        (st ? svg(st.icon, st.color, 52, 2) : '') + esc(l) + '</div>';
-    }).join('') +
-    '<div class="muted" style="font-size: 18px">Antippen zum Schließen</div></div>';
-  $('stage').appendChild(el);
-  el.onclick = function () { el.parentNode && el.parentNode.removeChild(el); };
-  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 10 * 60000);
-  WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
-  LAST_TOUCH = Date.now(); setDim(false);
-  chime();
+  addReminder({ key: 'bin|' + types.join(','), head: 'MORGEN ABHOLUNG', html: lines.map(function (l, i) {
+    var st = BIN_STYLE[types[i]];
+    return '<div class="row" style="gap: 16px; align-items: center; font-size: 40px; line-height: 1.15; color: #F3E9D2">' +
+      (st ? svg(st.icon, st.color, 46, 2) : '') + esc(l) + '</div>';
+  }).join('') });
 }
 function showReminder(e, m) {
-  var old = $('remind'); if (old) old.parentNode.removeChild(old);
+  addReminder({ key: e.id + '|' + e.start, ev: e });
+}
+
+// Mehrere Erinnerungen gleichzeitig: alle stehen zusammen in einem Fenster, der Gong
+// läuft nur einmal. Antippen schließt alle; nach 10 Minuten verschwindet ein Eintrag von selbst.
+var REM_LIST = [], LAST_CHIME = 0;
+function addReminder(r) {
+  REM_LIST = REM_LIST.filter(function (x) { return x.key !== r.key && x.until > Date.now(); });
+  r.until = Date.now() + 10 * 60000;
+  REM_LIST.push(r);
+  drawReminders();
+  WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
+  LAST_TOUCH = Date.now(); setDim(false);
+  if (Date.now() - LAST_CHIME > 9000) { LAST_CHIME = Date.now(); chime(); }   // nicht übereinander
+}
+function remEventHtml(e, big) {
   var pp = person(e.who), mins = Math.round((e.start - Date.now()) / 60000);
-  var when = mins > 1 ? 'in ' + mins + ' Minuten' : 'jetzt';
-  var el = document.createElement('div');
+  var when = mins > 1 ? 'in ' + mins + ' Minuten' : (mins >= -1 ? 'jetzt' : 'seit ' + (-mins) + ' Minuten');
+  return '<div style="display: flex; flex-direction: column; gap: 6px">' +
+    '<div style="font-size: ' + (big ? 52 : 38) + 'px; line-height: 1.1; color: #F3E9D2">' + esc(e.title) + '</div>' +
+    '<div class="row" style="gap: 12px; align-items: center; font-size: ' + (big ? 28 : 24) + 'px; color: #DCD6F0">' +
+    svg(pp.icon, pp.color, big ? 32 : 28, 2) + esc(pp.name) + ' · ' + hm(e.start) + ' Uhr · ' + when + '</div></div>';
+}
+function drawReminders() {
+  var now = Date.now();
+  REM_LIST = REM_LIST.filter(function (x) { return x.until > now; });
+  var old = $('remind'); if (old) old.parentNode.removeChild(old);
+  if (!REM_LIST.length) return;
+  REM_LIST.sort(function (a, b) { return (a.ev ? a.ev.start : 0) - (b.ev ? b.ev.start : 0); });
+  var n = REM_LIST.length, el = document.createElement('div');
   el.id = 'remind';
   el.innerHTML = '<div class="rbox">' +
     '<div class="row" style="gap: 14px; align-items: center">' + svg('bell', '#C9A44C', 44, 2) +
-    '<span class="cz" style="font-size: 18px; letter-spacing: .25em; color: #C9B37E">ERINNERUNG</span></div>' +
-    '<div style="font-size: 52px; line-height: 1.1; color: #F3E9D2">' + esc(e.title) + '</div>' +
-    '<div class="row" style="gap: 12px; align-items: center; font-size: 28px; color: #DCD6F0">' +
-      svg(pp.icon, pp.color, 32, 2) + esc(pp.name) + ' · ' + hm(e.start) + ' Uhr · ' + when + '</div>' +
+    '<span class="cz" style="font-size: 18px; letter-spacing: .25em; color: #C9B37E">' +
+      (n > 1 ? n + ' ERINNERUNGEN' : (REM_LIST[0].head || 'ERINNERUNG')) + '</span></div>' +
+    '<div class="rlist">' + REM_LIST.map(function (r) {
+      return '<div class="ritem">' + (n > 1 && r.head ? '<div class="cz" style="font-size: 15px; letter-spacing: .2em; color: #C9B37E">' + r.head + '</div>' : '') +
+        (r.ev ? remEventHtml(r.ev, n === 1) : r.html) + '</div>';
+    }).join('') + '</div>' +
     '<div class="muted" style="font-size: 18px">Antippen zum Schließen</div></div>';
   $('stage').appendChild(el);
-  el.onclick = function () { el.parentNode && el.parentNode.removeChild(el); };
-  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 10 * 60000);
-  WAKE_UNTIL = Math.max(WAKE_UNTIL, Date.now() + 5 * 60000);
-  LAST_TOUCH = Date.now(); setDim(false);
-  chime();
+  el.onclick = function () { REM_LIST = []; el.parentNode && el.parentNode.removeChild(el); };
 }
+setInterval(function () { if (REM_LIST.length) drawReminders(); }, 30000);   // "in X Minuten" aktuell halten
 document.addEventListener('touchend', unlockAudio, true);
 document.addEventListener('click', unlockAudio, true);
 
