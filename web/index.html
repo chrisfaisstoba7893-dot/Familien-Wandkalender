@@ -356,7 +356,8 @@ function applyTheme(name) {
   var day = $('day'), night = $('night');
   if (THEME === 'original') {
     day.style.background = ART.dayBg ? 'linear-gradient(rgba(28,26,46,.55), rgba(28,26,46,.55)), url(' + ART.dayBg + ') center / cover' : '#1C1A2E';
-    night.style.background = ART.nightSky ? '#0E0C1C url(' + ART.nightSky + ') center / cover' : '#0E0C1C';
+    // Ruhezeit: derselbe Sternkarten-Hintergrund wie das Board, nur dunkler
+    night.style.background = ART.dayBg ? 'linear-gradient(rgba(14,12,28,.72), rgba(14,12,28,.72)), url(' + ART.dayBg + ') center / cover #0E0C1C' : '#0E0C1C';
   } else if (THEME === 'foto') {
     day.style.background = 'linear-gradient(rgba(10,10,20,.5), rgba(10,10,20,.5)), url(' + photo + ') center / cover';
     night.style.background = '#000';
