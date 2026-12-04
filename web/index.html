@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#141E1B">
 <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/chrisfaisstoba7893-dot/Familien-Wandkalender@1a635e7b308c093fceae96ddf5d9df862a58e2b4/assets/art/icon-180.png">
 <link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/chrisfaisstoba7893-dot/Familien-Wandkalender@1a635e7b308c093fceae96ddf5d9df862a58e2b4/assets/art/icon-512.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:wght@400;500;600&family=Lora:wght@400;500;600&family=Montserrat:wght@300;400;500;600&family=Inter:wght@200;400;600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #1C1A2E; overflow: hidden; }
   body { font-family: 'EB Garamond', Georgia, serif; color: #F3E9D2; -webkit-font-smoothing: antialiased; }
@@ -50,6 +50,72 @@
   .wk .dn { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; font-style: italic; font-size: 17px; color: #6B5636; padding-left: 12px; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk .num { font-family: Cinzel, serif; font-size: 28px; font-weight: 700; }
   .hidden { display: none !important; }
+  /* ---- Zeitauswahl (App): große Tipp-Felder statt alter Android-Drehräder ---- */
+  #tpick { position: absolute; inset: 0; z-index: 45; background: rgba(8, 8, 18, .72); display: flex; align-items: center; justify-content: center; }
+  #tpick .tp { width: min(640px, 94%); box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 22px; padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; color: #F3E9D2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #tpick .tphead { display: flex; align-items: baseline; justify-content: space-between; }
+  #tpick .tpval { font-size: 64px; line-height: 1; letter-spacing: .02em; }
+  #tpick .tpval span { padding: 2px 8px; border-radius: 10px; cursor: pointer; }
+  #tpick .tpval span.on { background: #C9A44C; color: #1C1A2E; }
+  #tpick .tplbl { font-size: 15px; letter-spacing: .22em; color: #C9B37E; }
+  #tpick .tpgrid { display: grid; gap: 8px; }
+  #tpick .tpgrid.h { grid-template-columns: repeat(6, 1fr); }
+  #tpick .tpgrid.m { grid-template-columns: repeat(6, 1fr); }
+  #tpick .tpgrid button { font: inherit; font-size: 24px; padding: 12px 0; border-radius: 12px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; cursor: pointer; }
+  #tpick .tpgrid button.on { background: #F1E6CC; color: #1C1A2E; border-color: #F1E6CC; font-weight: 600; }
+  #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
+  #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid #4A4466; background: transparent; color: #DCD6F0; cursor: pointer; }
+  #tpick .tpbtns .ok { background: #C9A44C; border-color: #C9A44C; color: #1C1A2E; font-weight: 600; }
+  /* ---- Farbschemata: wechseln mit dem Hintergrund (Einstellungen) ---- */
+  /* Schwarzwald: Moos & Wald, Lora */
+  body.th-wald #stage, body.th-wald #stage * { font-family: 'Lora', Georgia, serif !important; }
+  body.th-wald #clock { font-weight: 400 !important; letter-spacing: -.03em !important; }
+  body.th-wald .parch { background: #E7E9DC !important; color: #1F3328 !important; }
+  body.th-wald #weekPanel { background: linear-gradient(180deg,#EDEFE3,#E1E5D4) !important; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  body.th-wald #weekPanel img { display:none }
+  body.th-wald .ev { border-left: 6px solid #4F7A5A; }
+  body.th-wald .ev .w, body.th-wald .chip .ct, body.th-wald .wk .dow, body.th-wald #weekRange, body.th-wald #legend { color: #4E6656 !important; }
+  body.th-wald .wk { border-top-color: #C7CFBA !important; }
+  body.th-wald #weekPanel h2 { color: #2E4A38; letter-spacing: .02em; }
+  body.th-wald .label, body.th-wald #date { color: #B5CCA5 !important; }
+  body.th-wald .ev .time { color: #2E4A38; font-weight: 600; }
+  /* Sterne: Pergament & Gold */
+  body.th-original .ev .time { color: #7A5C12; }
+  /* Nachtblau: Mondlicht, Montserrat */
+  body.th-nachtblau #stage, body.th-nachtblau #stage * { font-family: 'Montserrat', sans-serif !important; }
+  body.th-nachtblau #clock { font-weight: 300 !important; letter-spacing: -.04em !important; }
+  body.th-nachtblau .parch { background: rgba(38,52,98,.92) !important; color: #EEF2FF !important; }
+  body.th-nachtblau #weekPanel { background: linear-gradient(160deg, rgba(44,60,112,.95), rgba(26,36,74,.95)) !important; border: 1px solid rgba(127,179,255,.35); }
+  body.th-nachtblau #weekPanel img { display:none }
+  body.th-nachtblau .ev { border: 1px solid rgba(127,179,255,.3); }
+  body.th-nachtblau .ev .t { font-weight: 500; font-size: 25px; }
+  body.th-nachtblau .ev .w, body.th-nachtblau .chip .ct, body.th-nachtblau .wk .dow, body.th-nachtblau #weekRange, body.th-nachtblau #legend, body.th-nachtblau .muted { color: #A9BCE8 !important; }
+  body.th-nachtblau .wk { border-top-color: rgba(169,188,232,.22) !important; }
+  body.th-nachtblau .chip { background: rgba(255,255,255,.1) !important; color: #EEF2FF; }
+  body.th-nachtblau .chip svg, body.th-nachtblau .badge svg, body.th-nachtblau #legend svg { filter: brightness(2.2) saturate(.8); }
+  body.th-nachtblau .badge { background: rgba(255,255,255,.12) !important; }
+  body.th-nachtblau .label, body.th-nachtblau #date { color: #7FB3FF !important; letter-spacing: .2em; }
+  body.th-nachtblau .ev .time { color: #7FB3FF; font-weight: 500; }
+  body.th-nachtblau .box { background: rgba(30,40,80,.55) !important; border-color: rgba(127,179,255,.3) !important; }
+  body.th-nachtblau #weekPanel h2 { font-weight: 600; }
+  /* Schwarz: klarer Kontrast, Inter */
+  body.th-schwarz #stage, body.th-schwarz #stage * { font-family: 'Inter', sans-serif !important; }
+  body.th-schwarz #clock { font-weight: 200 !important; letter-spacing: -.05em !important; }
+  body.th-schwarz .parch { background: #161616 !important; color: #FFFFFF !important; }
+  body.th-schwarz #weekPanel { background: #101010 !important; border: 1px solid #2C2C2C; }
+  body.th-schwarz #weekPanel img { display:none }
+  body.th-schwarz .ev { border: 1px solid #2C2C2C; }
+  body.th-schwarz .ev .t { font-weight: 600; font-size: 25px; }
+  body.th-schwarz .ev .w, body.th-schwarz .chip .ct, body.th-schwarz .wk .dow, body.th-schwarz #weekRange, body.th-schwarz #legend, body.th-schwarz .muted { color: #A0A0A0 !important; }
+  body.th-schwarz .wk { border-top-color: #262626 !important; }
+  body.th-schwarz .chip { background: #222 !important; color: #FFF; }
+  body.th-schwarz .chip .cn { font-weight: 600; }
+  body.th-schwarz .chip svg, body.th-schwarz .badge svg, body.th-schwarz #legend svg { filter: brightness(2.4); }
+  body.th-schwarz .badge { background: #262626 !important; }
+  body.th-schwarz .label, body.th-schwarz #date { color: #FFD54A !important; }
+  body.th-schwarz .ev .time { color: #FFD54A; font-weight: 600; }
+  body.th-schwarz .box { background: #111 !important; border-color: #2C2C2C !important; }
+  body.th-schwarz .wk .num { font-weight: 700; }
   /* ---- Hochformat (Tablet/Handy hochkant): alles untereinander ---- */
   body.portrait #day { width: 800px; flex-direction: column; gap: 18px; padding: 26px 26px; }
   #top { display: contents; }                 /* Querformat: wie bisher untereinander */
@@ -262,7 +328,7 @@ function applyTheme(name) {
   }
   var edge = { schwarz: '#000', wald: '#0A1614', nachtblau: '#15142A' }[THEME] || '#1C1A2E';
   document.body.style.background = edge; document.documentElement.style.background = edge;
-  document.body.classList.toggle('th-wald', THEME === 'wald');
+  ['wald', 'original', 'nachtblau', 'schwarz', 'foto'].forEach(function (k) { document.body.classList.toggle('th-' + k, THEME === k); });
 }
 
 // Higgsfield icon set (bold filled glyphs, 1024 grid), tinted with currentColor.
@@ -1228,6 +1294,57 @@ function todoCall(fn, args, ok, fail) {
   } else bad('Keine Verbindung.');
 }
 
+
+// ------------------------------------------------------------ zeitauswahl (in der Android-App)
+// Android zeigt für Uhrzeit-Felder alte Drehräder. In der App öffnet sich stattdessen diese Auswahl:
+// erst die Stunde antippen, dann die Minute (5-Minuten-Schritte), fertig.
+function openTimePicker(input) {
+  var old = $('tpick'); if (old) old.parentNode.removeChild(old);
+  var v = /^(\d{1,2}):(\d{2})/.exec(input.value || '') || [0, '08', '00'];
+  var h = Number(v[1]), m = Number(v[2]), step = 'h';
+  var z = function (n) { return (n < 10 ? '0' : '') + n; };
+  var el = document.createElement('div'); el.id = 'tpick';
+  $('stage').appendChild(el);
+  var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+  var done = function () {
+    input.value = z(h) + ':' + z(m);
+    ['input', 'change'].forEach(function (t) { try { input.dispatchEvent(new Event(t, { bubbles: true })); } catch (e) {} });
+    close();
+  };
+  var draw = function () {
+    var hs = '', ms = '';
+    for (var i = 0; i < 24; i++) hs += '<button data-h="' + i + '" class="' + (i === h ? 'on' : '') + '">' + z(i) + '</button>';
+    for (var j = 0; j < 60; j += 5) ms += '<button data-m="' + j + '" class="' + (j === m ? 'on' : '') + '">' + z(j) + '</button>';
+    el.innerHTML = '<div class="tp">' +
+      '<div class="tphead"><span class="tplbl">' + (step === 'h' ? 'STUNDE WÄHLEN' : 'MINUTE WÄHLEN') + '</span>' +
+        '<span class="tpval cz"><span data-s="h" class="' + (step === 'h' ? 'on' : '') + '">' + z(h) + '</span>:<span data-s="m" class="' + (step === 'm' ? 'on' : '') + '">' + z(m) + '</span></span></div>' +
+      '<div class="tplbl">STUNDE</div><div class="tpgrid h">' + hs + '</div>' +
+      '<div class="tplbl">MINUTE</div><div class="tpgrid m">' + ms + '</div>' +
+      '<div class="tpbtns"><button class="no">Abbrechen</button><button class="ok">Übernehmen</button></div></div>';
+  };
+  el.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t === el) return close();
+    if (t.getAttribute('data-h') !== null) { h = Number(t.getAttribute('data-h')); step = 'm'; draw(); return; }
+    if (t.getAttribute('data-m') !== null) { m = Number(t.getAttribute('data-m')); step = 'm'; draw(); return; }
+    if (t.getAttribute('data-s')) { step = t.getAttribute('data-s'); draw(); return; }
+    if (t.classList.contains('ok')) return done();
+    if (t.classList.contains('no')) return close();
+  });
+  draw();
+}
+if (window.AndroidApp) {
+  var timeField = function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'INPUT' || t.type !== 'time' || t.disabled) return false;
+    e.preventDefault(); e.stopPropagation(); t.blur();
+    return t;
+  };
+  document.addEventListener('touchstart', function (e) { timeField(e); }, { capture: true, passive: false });
+  document.addEventListener('touchend', function (e) { var t = timeField(e); if (t) openTimePicker(t); }, { capture: true, passive: false });
+  document.addEventListener('click', function (e) { var t = timeField(e); if (t) openTimePicker(t); }, true);
+  document.addEventListener('focusin', function (e) { var t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'time') { t.blur(); } }, true);
+}
 
 // ------------------------------------------------------------ alle tankstellen (auf spritpreis tippen)
 var FUEL_TYPES = [['e5', 'Super'], ['e10', 'Bio-Benzin (E10)'], ['diesel', 'Diesel']];
