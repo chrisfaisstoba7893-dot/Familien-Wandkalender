@@ -99,6 +99,8 @@
   #tpick .tpgrid { display: grid; gap: 8px; }
   #tpick .tpgrid.h { grid-template-columns: repeat(6, 1fr); }
   #tpick .tpgrid.m { grid-template-columns: repeat(6, 1fr); }
+  #tpick .tpgrid.o { grid-template-columns: repeat(10, 1fr); gap: 6px; }
+  #tpick .tpgrid.o button { font-size: 20px; padding: 10px 0; }
   #tpick .tpgrid button { font: inherit; font-size: 24px; padding: 12px 0; border-radius: 12px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); cursor: pointer; }
   #tpick .tpgrid button.on { background: var(--sel); color: var(--seltx); border-color: var(--sel); font-weight: 600; }
   #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
@@ -1381,7 +1383,7 @@ window.appMenu = function () {
 
 // ------------------------------------------------------------ zeitauswahl (in der Android-App)
 // Android zeigt für Uhrzeit-Felder alte Drehräder. In der App öffnet sich stattdessen diese Auswahl:
-// erst die Stunde antippen, dann die Minute (5-Minuten-Schritte), fertig.
+// erst die Stunde antippen, dann die Minute: Zehner (00–50) und genau (z. B. 47), fertig.
 function openTimePicker(input) {
   var old = $('tpick'); if (old) old.parentNode.removeChild(old);
   var v = /^(\d{1,2}):(\d{2})/.exec(input.value || '') || [0, '08', '00'];
@@ -1398,19 +1400,23 @@ function openTimePicker(input) {
   var draw = function () {
     var hs = '', ms = '';
     for (var i = 0; i < 24; i++) hs += '<button data-h="' + i + '" class="' + (i === h ? 'on' : '') + '">' + z(i) + '</button>';
-    for (var j = 0; j < 60; j += 5) ms += '<button data-m="' + j + '" class="' + (j === m ? 'on' : '') + '">' + z(j) + '</button>';
+    var tens = Math.floor(m / 10) * 10, ones = m % 10, os = '';
+    for (var j = 0; j < 60; j += 10) ms += '<button data-mt="' + j + '" class="' + (j === tens ? 'on' : '') + '">' + z(j) + '</button>';
+    for (var k = 0; k < 10; k++) os += '<button data-mo="' + k + '" class="' + (k === ones ? 'on' : '') + '">' + (tens / 10) + k + '</button>';
     el.innerHTML = '<div class="tp">' +
       '<div class="tphead"><span class="tplbl">' + (step === 'h' ? 'STUNDE WÄHLEN' : 'MINUTE WÄHLEN') + '</span>' +
         '<span class="tpval cz"><span data-s="h" class="' + (step === 'h' ? 'on' : '') + '">' + z(h) + '</span>:<span data-s="m" class="' + (step === 'm' ? 'on' : '') + '">' + z(m) + '</span></span></div>' +
       '<div class="tplbl">STUNDE</div><div class="tpgrid h">' + hs + '</div>' +
-      '<div class="tplbl">MINUTE</div><div class="tpgrid m">' + ms + '</div>' +
+      '<div class="tplbl">MINUTE · ZEHNER</div><div class="tpgrid m">' + ms + '</div>' +
+      '<div class="tplbl">MINUTE · GENAU</div><div class="tpgrid o">' + os + '</div>' +
       '<div class="tpbtns"><button class="no">Abbrechen</button><button class="ok">Übernehmen</button></div></div>';
   };
   el.addEventListener('click', function (e) {
     var t = e.target;
     if (t === el) return close();
     if (t.getAttribute('data-h') !== null) { h = Number(t.getAttribute('data-h')); step = 'm'; draw(); return; }
-    if (t.getAttribute('data-m') !== null) { m = Number(t.getAttribute('data-m')); step = 'm'; draw(); return; }
+    if (t.getAttribute('data-mt') !== null) { m = Number(t.getAttribute('data-mt')) + m % 10; step = 'm'; draw(); return; }
+    if (t.getAttribute('data-mo') !== null) { m = Math.floor(m / 10) * 10 + Number(t.getAttribute('data-mo')); step = 'm'; draw(); return; }
     if (t.getAttribute('data-s')) { step = t.getAttribute('data-s'); draw(); return; }
     if (t.classList.contains('ok')) return done();
     if (t.classList.contains('no')) return close();
