@@ -917,7 +917,13 @@ function openNight() {
   $('sOn').onclick = function () { ADD.soundOff = false; draw(); };
   $('sOff').onclick = function () { ADD.soundOff = true; draw(); };
   var fillVoices = function () {
-    if (APP && APP.canSpeak && APP.canSpeak()) { $('vSel').innerHTML = '<option>Android-Sprachausgabe</option>'; return; }
+    if (APP && APP.canSpeak && APP.canSpeak()) {
+      var av = []; try { av = APP.voices ? JSON.parse(APP.voices()) : []; } catch (x) {}
+      $('vSel').innerHTML = av.length ? av.map(function (v) {
+        return '<option value="' + esc(v.id) + '"' + (v.cur ? ' selected' : '') + '>' + esc(v.label) + '</option>';
+      }).join('') : '<option>Android-Sprachausgabe</option>';
+      return;
+    }
     var vs = germanVoices().sort(function (x, y) { return voiceScore(y) - voiceScore(x); }), cur = germanVoice();
     $('vSel').innerHTML = vs.length ? vs.map(function (v) {
       return '<option value="' + esc(v.name) + '"' + (cur && cur.name === v.name ? ' selected' : '') + '>' + esc(v.name) + (NOVELTY.test(v.name) ? ' (Spaß)' : '') + '</option>';
@@ -925,10 +931,18 @@ function openNight() {
   };
   fillVoices();
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { if ($('vSel')) fillVoices(); };
-  $('vSel').onchange = function () { try { localStorage.setItem('voice', this.value); } catch (e) {} };
+  $('vSel').onchange = function () {
+    if (APP && APP.setVoice) { try { APP.setVoice(this.value); } catch (e) {} return; }
+    try { localStorage.setItem('voice', this.value); } catch (e) {}
+  };
   $('vTest').onclick = function () {
     unlockAudio();
-    if (APP && APP.canSpeak && APP.canSpeak()) { APP.stopSpeaking(); APP.speak('Erinnerung: Zahnarzt. Um 10 Uhr 30, in 30 Minuten.'); return; }
+    if (APP && APP.canSpeak && APP.canSpeak()) {
+      try { if (APP.setVoice && $('vSel').value) APP.setVoice($('vSel').value); } catch (e) {}
+      APP.stopSpeaking();
+      setTimeout(function () { APP.speak('Erinnerung: Zahnarzt. Um 10 Uhr 30, in 30 Minuten.'); }, 150);
+      return;
+    }
     if (!window.speechSynthesis) return;
     try { localStorage.setItem('voice', $('vSel').value); } catch (e) {}
     speechSynthesis.cancel();
