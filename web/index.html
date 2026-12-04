@@ -96,13 +96,16 @@
   #tpick .tpval span { padding: 2px 8px; border-radius: 10px; cursor: pointer; }
   #tpick .tpval span.on { background: var(--acc); color: var(--acctx); }
   #tpick .tplbl { font-size: 15px; letter-spacing: .22em; color: var(--acc); }
-  #tpick .tpgrid { display: grid; gap: 8px; }
-  #tpick .tpgrid.h { grid-template-columns: repeat(6, 1fr); }
-  #tpick .tpgrid.m { grid-template-columns: repeat(6, 1fr); }
-  #tpick .tpgrid.o { grid-template-columns: repeat(10, 1fr); gap: 6px; }
-  #tpick .tpgrid.o button { font-size: 20px; padding: 10px 0; }
-  #tpick .tpgrid button { font: inherit; font-size: 24px; padding: 12px 0; border-radius: 12px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); cursor: pointer; }
-  #tpick .tpgrid button.on { background: var(--sel); color: var(--seltx); border-color: var(--sel); font-weight: 600; }
+  #tpick .tp { width: min(540px, 94%); }
+  #tpick #tpDial { width: 100%; max-width: 460px; align-self: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  #tpick .tpface { fill: var(--bt); stroke: var(--btb); stroke-width: 2; }
+  #tpick .tphand { stroke: var(--acc); stroke-width: 3; stroke-linecap: round; }
+  #tpick .tpknob { fill: var(--acc); }
+  #tpick .tpdot { fill: var(--sub); opacity: .6; }
+  #tpick .tpn { fill: var(--tx); font-size: 19px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #tpick .tpn.in { font-size: 15px; fill: var(--sub); }
+  #tpick .tpn.on { fill: var(--acctx); font-weight: 700; }
+  #tpick .tphint { text-align: center; font-size: 15px; color: var(--sub); }
   #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
   #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid var(--btb); background: transparent; color: var(--sub); cursor: pointer; }
   #tpick .tpbtns .ok { background: var(--acc); border-color: var(--acc); color: var(--acctx); font-weight: 600; }
@@ -1382,13 +1385,14 @@ window.appMenu = function () {
 };
 
 // ------------------------------------------------------------ zeitauswahl (in der Android-App)
-// Android zeigt für Uhrzeit-Felder alte Drehräder. In der App öffnet sich stattdessen diese Auswahl:
-// erst die Stunde antippen, dann die Minute: Zehner (00–50) und genau (z. B. 47), fertig.
+// Android zeigt für Uhrzeit-Felder alte Drehräder. In der App öffnet sich stattdessen eine Zeigeruhr
+// im Farbschema: Zeiger auf die Stunde drehen (innen 13–24 Uhr), dann minutengenau auf die Minute.
 function openTimePicker(input) {
   var old = $('tpick'); if (old) old.parentNode.removeChild(old);
   var v = /^(\d{1,2}):(\d{2})/.exec(input.value || '') || [0, '08', '00'];
-  var h = Number(v[1]), m = Number(v[2]), step = 'h';
+  var h = Number(v[1]), m = Number(v[2]), mode = 'h';
   var z = function (n) { return (n < 10 ? '0' : '') + n; };
+  var C = 150, RO = 116, RI = 78;   // Mitte, Außenring, Innenring (SVG-Einheiten)
   var el = document.createElement('div'); el.id = 'tpick';
   $('stage').appendChild(el);
   var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
@@ -1397,29 +1401,67 @@ function openTimePicker(input) {
     ['input', 'change'].forEach(function (t) { try { input.dispatchEvent(new Event(t, { bubbles: true })); } catch (e) {} });
     close();
   };
+  var pt = function (deg, r) { var a = (deg - 90) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  el.innerHTML = '<div class="tp">' +
+    '<div class="tphead"><span class="tplbl" id="tpLbl"></span>' +
+      '<span class="tpval cz"><span data-s="h" id="tpH"></span>:<span data-s="m" id="tpM"></span></span></div>' +
+    '<svg id="tpDial" viewBox="0 0 300 300"></svg>' +
+    '<div class="tphint" id="tpHint"></div>' +
+    '<div class="tpbtns"><button class="no">Abbrechen</button><button class="ok">Übernehmen</button></div></div>';
+  var dial = $('tpDial');
   var draw = function () {
-    var hs = '', ms = '';
-    for (var i = 0; i < 24; i++) hs += '<button data-h="' + i + '" class="' + (i === h ? 'on' : '') + '">' + z(i) + '</button>';
-    var tens = Math.floor(m / 10) * 10, ones = m % 10, os = '';
-    for (var j = 0; j < 60; j += 10) ms += '<button data-mt="' + j + '" class="' + (j === tens ? 'on' : '') + '">' + z(j) + '</button>';
-    for (var k = 0; k < 10; k++) os += '<button data-mo="' + k + '" class="' + (k === ones ? 'on' : '') + '">' + (tens / 10) + k + '</button>';
-    el.innerHTML = '<div class="tp">' +
-      '<div class="tphead"><span class="tplbl">' + (step === 'h' ? 'STUNDE WÄHLEN' : 'MINUTE WÄHLEN') + '</span>' +
-        '<span class="tpval cz"><span data-s="h" class="' + (step === 'h' ? 'on' : '') + '">' + z(h) + '</span>:<span data-s="m" class="' + (step === 'm' ? 'on' : '') + '">' + z(m) + '</span></span></div>' +
-      '<div class="tplbl">STUNDE</div><div class="tpgrid h">' + hs + '</div>' +
-      '<div class="tplbl">MINUTE · ZEHNER</div><div class="tpgrid m">' + ms + '</div>' +
-      '<div class="tplbl">MINUTE · GENAU</div><div class="tpgrid o">' + os + '</div>' +
-      '<div class="tpbtns"><button class="no">Abbrechen</button><button class="ok">Übernehmen</button></div></div>';
+    $('tpH').textContent = z(h); $('tpM').textContent = z(m);
+    $('tpH').className = mode === 'h' ? 'on' : ''; $('tpM').className = mode === 'm' ? 'on' : '';
+    $('tpLbl').textContent = mode === 'h' ? 'STUNDE' : 'MINUTE';
+    $('tpHint').textContent = mode === 'h' ? 'Zeiger auf die Stunde drehen · innen 13–24 Uhr' : 'Zeiger auf die Minute drehen · minutengenau';
+    var g = '<circle cx="150" cy="150" r="146" class="tpface"/>', sel, r, deg;
+    if (mode === 'h') {
+      var inner = h === 0 || h > 12;
+      deg = (h % 12) * 30; r = inner ? RI : RO;
+      sel = pt(deg, r);
+      g += '<line x1="150" y1="150" x2="' + sel[0] + '" y2="' + sel[1] + '" class="tphand"/><circle cx="150" cy="150" r="5" class="tpknob"/>' +
+           '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="21" class="tpknob"/>';
+      for (var i = 1; i <= 12; i++) {
+        var a = pt(i * 30, RO), b = pt(i * 30, RI), iv = i === 12 ? 0 : i + 12;
+        g += '<text x="' + a[0] + '" y="' + a[1] + '" class="tpn' + (h === i ? ' on' : '') + '">' + i + '</text>' +
+             '<text x="' + b[0] + '" y="' + b[1] + '" class="tpn in' + (h === iv ? ' on' : '') + '">' + (iv === 0 ? '00' : iv) + '</text>';
+      }
+    } else {
+      deg = m * 6; sel = pt(deg, RO);
+      g += '<line x1="150" y1="150" x2="' + sel[0] + '" y2="' + sel[1] + '" class="tphand"/><circle cx="150" cy="150" r="5" class="tpknob"/>' +
+           '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="21" class="tpknob"/>';
+      for (var k = 0; k < 60; k++) {
+        if (k % 5) { var d = pt(k * 6, RO + 24); g += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="1.6" class="tpdot"/>'; continue; }
+        var q = pt(k * 6, RO);
+        g += '<text x="' + q[0] + '" y="' + q[1] + '" class="tpn' + (m === k ? ' on' : '') + '">' + z(k) + '</text>';
+      }
+      if (m % 5) g += '<text x="' + sel[0] + '" y="' + sel[1] + '" class="tpn on">' + z(m) + '</text>';
+    }
+    dial.innerHTML = g;
   };
+  // Drehen: Winkel (und beim Stundenkreis der Abstand) vom Mittelpunkt bestimmen die Auswahl
+  var pick = function (e) {
+    var rc = dial.getBoundingClientRect(), sc = rc.width / 300;
+    var x = (e.clientX - rc.left) / sc - C, y = (e.clientY - rc.top) / sc - C;
+    var deg = (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360, dist = Math.sqrt(x * x + y * y);
+    if (mode === 'h') {
+      var n = Math.round(deg / 30) % 12;          // 0..11
+      var inner = dist < (RO + RI) / 2;
+      h = inner ? (n === 0 ? 0 : n + 12) : (n === 0 ? 12 : n);
+    } else m = Math.round(deg / 6) % 60;
+    draw();
+  };
+  var dragging = false;
+  dial.addEventListener('pointerdown', function (e) { dragging = true; try { dial.setPointerCapture(e.pointerId); } catch (x) {} pick(e); e.preventDefault(); });
+  dial.addEventListener('pointermove', function (e) { if (dragging) { pick(e); e.preventDefault(); } });
+  var up = function () { if (!dragging) return; dragging = false; if (mode === 'h') setTimeout(function () { mode = 'm'; draw(); }, 250); };
+  dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
   el.addEventListener('click', function (e) {
     var t = e.target;
     if (t === el) return close();
-    if (t.getAttribute('data-h') !== null) { h = Number(t.getAttribute('data-h')); step = 'm'; draw(); return; }
-    if (t.getAttribute('data-mt') !== null) { m = Number(t.getAttribute('data-mt')) + m % 10; step = 'm'; draw(); return; }
-    if (t.getAttribute('data-mo') !== null) { m = Math.floor(m / 10) * 10 + Number(t.getAttribute('data-mo')); step = 'm'; draw(); return; }
-    if (t.getAttribute('data-s')) { step = t.getAttribute('data-s'); draw(); return; }
-    if (t.classList.contains('ok')) return done();
-    if (t.classList.contains('no')) return close();
+    if (t.getAttribute && t.getAttribute('data-s')) { mode = t.getAttribute('data-s'); draw(); return; }
+    if (t.classList && t.classList.contains('ok')) return done();
+    if (t.classList && t.classList.contains('no')) return close();
   });
   draw();
 }

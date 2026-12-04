@@ -16,7 +16,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Erinnerungen** mit Gong (3×) und Ansage per Sprachausgabe, Zeit aus Google übernommen (sonst 30 Min). Mehrere gleichzeitig stehen in einem Fenster, jede mit eigenem Countdown und eigenem ✕.
 - **Terminbeginn:** tiefer Gong und Ansage („Jetzt beginnt: …“); der laufende Termin blinkt rot in „Heute“.
 - **Einstellungen am Board** (auf die Uhr tippen): Hintergrund mit passendem Farbschema und Schrift (Schwarzwald: Moos & Lora · Sterne: Pergament & Gold · Nachtblau: Mondlicht & Montserrat · Schwarz: Kontrast & Inter), Display abdunkeln (15 Sek bis 10 Min), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.
-- **Zeitauswahl in der Android-App:** große Tipp-Felder für Stunde und Minute statt der alten Android-Drehräder.
+- **Zeitauswahl in der Android-App:** Zeigeruhr zum Drehen im Farbschema (Stunde, dann minutengenau die Minute) statt der alten Android-Drehräder.
 - **Quer- und Hochformat:** passt sich automatisch an Tablet, Handy und PC an und dreht mit.
 - **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
 - **Als App auf iPad/iPhone:** die Web-Version (`web/`, GitHub Pages) mit `?link=<eigener Board-Link>` in Safari öffnen → Teilen → *Zum Home-Bildschirm*. Startet im Vollbild mit eigenem Symbol.
