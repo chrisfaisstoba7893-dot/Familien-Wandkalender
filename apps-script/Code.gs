@@ -26,7 +26,7 @@ function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Index');
   t.boardKey = key;
   return t.evaluate()
-    .setTitle('Family board')
+    .setTitle('Familien Planer')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

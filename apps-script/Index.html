@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Wandkalender">
+<meta name="apple-mobile-web-app-title" content="Familien Planer">
+<title>Familien Planer</title>
 <meta name="theme-color" content="#141E1B">
 <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/chrisfaisstoba7893-dot/Familien-Wandkalender@1a635e7b308c093fceae96ddf5d9df862a58e2b4/assets/art/icon-180.png">
 <link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/chrisfaisstoba7893-dot/Familien-Wandkalender@1a635e7b308c093fceae96ddf5d9df862a58e2b4/assets/art/icon-512.png">
@@ -51,38 +52,59 @@
   .wk .dn { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; font-style: italic; font-size: 17px; color: #6B5636; padding-left: 12px; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk .num { font-family: Cinzel, serif; font-size: 28px; font-weight: 700; }
   .hidden { display: none !important; }
+  /* Farben für App-Menü & Zeitauswahl – folgen dem Farbschema */
+  body { --pn: #23203A; --pnb: #C9A44C; --bt: #1C1A2E; --btb: #3A3558; --tx: #F3E9D2; --sub: #A9A2C6; --acc: #C9A44C; --acctx: #1C1A2E; --sel: #F1E6CC; --seltx: #1C1A2E; --ic: #2C2848; --hd: Cinzel, serif; }
+  body.th-wald { --pn: #1C2B24; --pnb: #7FA383; --bt: #13201B; --btb: #2F4538; --tx: #EEF1E6; --sub: #A9BFA8; --acc: #7FA383; --acctx: #0E1A14; --sel: #E7E9DC; --seltx: #1F3328; --ic: #26392F; --hd: 'Lora', Georgia, serif; }
+  body.th-nachtblau { --pn: #1E2A4A; --pnb: #7FB3FF; --bt: #16203B; --btb: #2E3F6B; --tx: #EEF2FF; --sub: #A9BCE8; --acc: #7FB3FF; --acctx: #0E1630; --sel: #7FB3FF; --seltx: #0E1630; --ic: #2A3A66; --hd: 'Montserrat', sans-serif; }
+  body.th-schwarz { --pn: #111111; --pnb: #FFD54A; --bt: #000000; --btb: #2C2C2C; --tx: #FFFFFF; --sub: #A0A0A0; --acc: #FFD54A; --acctx: #000000; --sel: #FFD54A; --seltx: #000000; --ic: #222222; --hd: 'Inter', sans-serif; }
+  /* ---- Ruhezeit-Bildschirm (Uhr & Mond) im Farbschema ---- */
+  body.th-wald #night, body.th-wald #night * { font-family: 'Lora', Georgia, serif !important; }
+  body.th-wald #nClock { color: #9DB89C !important; font-weight: 400 !important; letter-spacing: -.03em; }
+  body.th-wald #nDate, body.th-wald #nMoon, body.th-wald #nBattery { color: #7E9A80 !important; }
+  body.th-wald #nInfo { border-color: #2F4538 !important; color: #A9BFA8; background: rgba(8,16,14,.55); }
+  body.th-wald #stars { opacity: .35; }
+  body.th-nachtblau #night, body.th-nachtblau #night * { font-family: 'Montserrat', sans-serif !important; }
+  body.th-nachtblau #nClock { color: #7FA7E8 !important; font-weight: 300 !important; letter-spacing: -.04em; }
+  body.th-nachtblau #nDate, body.th-nachtblau #nMoon, body.th-nachtblau #nBattery { color: #6F86B8 !important; }
+  body.th-nachtblau #nInfo { border-color: #2E3F6B !important; color: #A9BCE8; background: rgba(22,32,59,.6); }
+  body.th-schwarz #night, body.th-schwarz #night * { font-family: 'Inter', sans-serif !important; }
+  body.th-schwarz #nClock { color: #C9C9C9 !important; font-weight: 200 !important; letter-spacing: -.05em; }
+  body.th-schwarz #nDate, body.th-schwarz #nMoon { color: #B89A2E !important; }
+  body.th-schwarz #nBattery { color: #7A7A7A !important; }
+  body.th-schwarz #nInfo { border-color: #2C2C2C !important; color: #A0A0A0; background: #0A0A0A; }
+  body.th-schwarz #stars { display: none; }
   /* ---- App-Menü (Android-App, Zurück-Taste) ---- */
   #appMenu { position: absolute; inset: 0; z-index: 50; background: rgba(8, 8, 18, .72); display: flex; align-items: flex-end; justify-content: center; }
-  #appMenu .am { width: min(560px, 94%); margin-bottom: 4%; box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; color: #F3E9D2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #appMenu .am { width: min(560px, 94%); margin-bottom: 4%; box-sizing: border-box; background: var(--pn); border: 1px solid var(--pnb); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; color: var(--tx); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #appMenu .amh { display: flex; align-items: center; gap: 12px; padding: 6px 8px 10px; }
-  #appMenu .amh b { font-family: Cinzel, serif; font-size: 22px; letter-spacing: .06em; }
-  #appMenu .amh span { margin-left: auto; font-size: 14px; color: #A9A2C6; }
-  #appMenu button { display: flex; align-items: center; gap: 16px; width: 100%; font: inherit; font-size: 22px; text-align: left; padding: 16px 18px; border-radius: 14px; border: 1px solid #3A3558; background: #1C1A2E; color: #F3E9D2; cursor: pointer; }
-  #appMenu button .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #2C2848; }
-  #appMenu button small { display: block; font-size: 15px; color: #A9A2C6; margin-top: 2px; }
+  #appMenu .amh b { font-family: var(--hd); font-size: 22px; letter-spacing: .06em; }
+  #appMenu .amh span { margin-left: auto; font-size: 14px; color: var(--sub); }
+  #appMenu button { display: flex; align-items: center; gap: 16px; width: 100%; font: inherit; font-size: 22px; text-align: left; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); cursor: pointer; }
+  #appMenu button .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: var(--ic); }
+  #appMenu button small { display: block; font-size: 15px; color: var(--sub); margin-top: 2px; }
   #appMenu button.quit { color: #F0A59F; }
-  #appMenu .amcancel { justify-content: center; background: transparent; border-color: transparent; color: #C9B37E; font-size: 19px; padding: 12px; }
-  #appMenu input { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 14px; border-radius: 12px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; }
+  #appMenu .amcancel { justify-content: center; background: transparent; border-color: transparent; color: var(--acc); font-size: 19px; padding: 12px; }
+  #appMenu input { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 14px; border-radius: 12px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); }
   #appMenu .amerr { color: #F0A59F; font-size: 15px; min-height: 18px; padding: 0 4px; }
   #appMenu .amrow { display: flex; gap: 10px; }
   #appMenu .amrow button { justify-content: center; }
-  #appMenu .amrow .ok { background: #C9A44C; border-color: #C9A44C; color: #1C1A2E; font-weight: 600; }
+  #appMenu .amrow .ok { background: var(--acc); border-color: var(--acc); color: var(--acctx); font-weight: 600; }
   /* ---- Zeitauswahl (App): große Tipp-Felder statt alter Android-Drehräder ---- */
   #tpick { position: absolute; inset: 0; z-index: 45; background: rgba(8, 8, 18, .72); display: flex; align-items: center; justify-content: center; }
-  #tpick .tp { width: min(640px, 94%); box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 22px; padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; color: #F3E9D2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #tpick .tp { width: min(640px, 94%); box-sizing: border-box; background: var(--pn); border: 1px solid var(--pnb); border-radius: 22px; padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; color: var(--tx); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   #tpick .tphead { display: flex; align-items: baseline; justify-content: space-between; }
   #tpick .tpval { font-size: 64px; line-height: 1; letter-spacing: .02em; }
   #tpick .tpval span { padding: 2px 8px; border-radius: 10px; cursor: pointer; }
-  #tpick .tpval span.on { background: #C9A44C; color: #1C1A2E; }
-  #tpick .tplbl { font-size: 15px; letter-spacing: .22em; color: #C9B37E; }
+  #tpick .tpval span.on { background: var(--acc); color: var(--acctx); }
+  #tpick .tplbl { font-size: 15px; letter-spacing: .22em; color: var(--acc); }
   #tpick .tpgrid { display: grid; gap: 8px; }
   #tpick .tpgrid.h { grid-template-columns: repeat(6, 1fr); }
   #tpick .tpgrid.m { grid-template-columns: repeat(6, 1fr); }
-  #tpick .tpgrid button { font: inherit; font-size: 24px; padding: 12px 0; border-radius: 12px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; cursor: pointer; }
-  #tpick .tpgrid button.on { background: #F1E6CC; color: #1C1A2E; border-color: #F1E6CC; font-weight: 600; }
+  #tpick .tpgrid button { font: inherit; font-size: 24px; padding: 12px 0; border-radius: 12px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); cursor: pointer; }
+  #tpick .tpgrid button.on { background: var(--sel); color: var(--seltx); border-color: var(--sel); font-weight: 600; }
   #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
-  #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid #4A4466; background: transparent; color: #DCD6F0; cursor: pointer; }
-  #tpick .tpbtns .ok { background: #C9A44C; border-color: #C9A44C; color: #1C1A2E; font-weight: 600; }
+  #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid var(--btb); background: transparent; color: var(--sub); cursor: pointer; }
+  #tpick .tpbtns .ok { background: var(--acc); border-color: var(--acc); color: var(--acctx); font-weight: 600; }
   /* ---- Farbschemata: wechseln mit dem Hintergrund (Einstellungen) ---- */
   /* Schwarzwald: Moos & Wald, Lora */
   body.th-wald #stage, body.th-wald #stage * { font-family: 'Lora', Georgia, serif !important; }
@@ -308,7 +330,7 @@ var THEMES = {
     day: 'linear-gradient(rgba(10,20,18,.62), rgba(8,16,14,.45) 55%, rgba(6,12,10,.35)), url(' + SW_IMG + ') center / cover #0A1614',
     night: 'linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,.72)), url(' + SW_IMG + ') center / cover #050C0B' },
   original: { name: 'Sterne' },
-  nachtblau: { name: 'Nachtblau', day: 'linear-gradient(160deg, #22203A, #15142A)', night: '#0E0C1C' },
+  nachtblau: { name: 'Nachtblau', day: 'linear-gradient(160deg, #22203A, #15142A)', night: 'radial-gradient(ellipse at 50% 30%, #16224A, #0A1024 70%)' },
   schwarz: { name: 'Schwarz', day: '#000000', night: '#000000' },
   foto: { name: 'Eigenes Foto' }
 };
@@ -1308,7 +1330,7 @@ window.appMenu = function () {
   var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
   var ver = ''; try { ver = AndroidApp.version ? 'Version ' + AndroidApp.version() : ''; } catch (e) {}
   var main = function () {
-    el.innerHTML = '<div class="am"><div class="amh"><b>Wandkalender</b><span>' + esc(ver) + '</span></div>' +
+    el.innerHTML = '<div class="am"><div class="amh"><b>Familien Planer</b><span>' + esc(ver) + '</span></div>' +
       '<button data-a="reload"><span class="ic">⟳</span><span>Neu laden<small>Neueste Version und Daten holen</small></span></button>' +
       '<button data-a="link"><span class="ic">🔗</span><span>Board-Link ändern<small>Anderes Board verbinden</small></span></button>' +
       '<button data-a="quit" class="quit"><span class="ic">⏻</span><span>App beenden</span></button>' +
