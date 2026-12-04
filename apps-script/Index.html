@@ -51,6 +51,22 @@
   .wk .dn { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; font-style: italic; font-size: 17px; color: #6B5636; padding-left: 12px; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk .num { font-family: Cinzel, serif; font-size: 28px; font-weight: 700; }
   .hidden { display: none !important; }
+  /* ---- App-Menü (Android-App, Zurück-Taste) ---- */
+  #appMenu { position: absolute; inset: 0; z-index: 50; background: rgba(8, 8, 18, .72); display: flex; align-items: flex-end; justify-content: center; }
+  #appMenu .am { width: min(560px, 94%); margin-bottom: 4%; box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; color: #F3E9D2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #appMenu .amh { display: flex; align-items: center; gap: 12px; padding: 6px 8px 10px; }
+  #appMenu .amh b { font-family: Cinzel, serif; font-size: 22px; letter-spacing: .06em; }
+  #appMenu .amh span { margin-left: auto; font-size: 14px; color: #A9A2C6; }
+  #appMenu button { display: flex; align-items: center; gap: 16px; width: 100%; font: inherit; font-size: 22px; text-align: left; padding: 16px 18px; border-radius: 14px; border: 1px solid #3A3558; background: #1C1A2E; color: #F3E9D2; cursor: pointer; }
+  #appMenu button .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #2C2848; }
+  #appMenu button small { display: block; font-size: 15px; color: #A9A2C6; margin-top: 2px; }
+  #appMenu button.quit { color: #F0A59F; }
+  #appMenu .amcancel { justify-content: center; background: transparent; border-color: transparent; color: #C9B37E; font-size: 19px; padding: 12px; }
+  #appMenu input { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 14px; border-radius: 12px; border: 1px solid #4A4466; background: #1C1A2E; color: #F3E9D2; }
+  #appMenu .amerr { color: #F0A59F; font-size: 15px; min-height: 18px; padding: 0 4px; }
+  #appMenu .amrow { display: flex; gap: 10px; }
+  #appMenu .amrow button { justify-content: center; }
+  #appMenu .amrow .ok { background: #C9A44C; border-color: #C9A44C; color: #1C1A2E; font-weight: 600; }
   /* ---- Zeitauswahl (App): große Tipp-Felder statt alter Android-Drehräder ---- */
   #tpick { position: absolute; inset: 0; z-index: 45; background: rgba(8, 8, 18, .72); display: flex; align-items: center; justify-content: center; }
   #tpick .tp { width: min(640px, 94%); box-sizing: border-box; background: #23203A; border: 1px solid #C9A44C; border-radius: 22px; padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; color: #F3E9D2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
@@ -1281,6 +1297,51 @@ function todoCall(fn, args, ok, fail) {
 }
 
 
+// ------------------------------------------------------------ app-menü (android-app, zurück-taste)
+// Die App ruft window.appMenu() auf. Gibt true zurück, wenn das Menü gezeigt (oder geschlossen) wurde.
+window.appMenu = function () {
+  if (!window.AndroidApp) return false;
+  var old = $('appMenu'); if (old) { old.parentNode.removeChild(old); return true; }
+  if ($('tpick')) { $('tpick').parentNode.removeChild($('tpick')); return true; }
+  var el = document.createElement('div'); el.id = 'appMenu';
+  $('stage').appendChild(el);
+  var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+  var ver = ''; try { ver = AndroidApp.version ? 'Version ' + AndroidApp.version() : ''; } catch (e) {}
+  var main = function () {
+    el.innerHTML = '<div class="am"><div class="amh"><b>Wandkalender</b><span>' + esc(ver) + '</span></div>' +
+      '<button data-a="reload"><span class="ic">⟳</span><span>Neu laden<small>Neueste Version und Daten holen</small></span></button>' +
+      '<button data-a="link"><span class="ic">🔗</span><span>Board-Link ändern<small>Anderes Board verbinden</small></span></button>' +
+      '<button data-a="quit" class="quit"><span class="ic">⏻</span><span>App beenden</span></button>' +
+      '<button data-a="close" class="amcancel">Zurück zum Board</button></div>';
+  };
+  var linkForm = function () {
+    var cur = ''; try { cur = AndroidApp.getLink ? AndroidApp.getLink() : ''; } catch (e) {}
+    el.innerHTML = '<div class="am"><div class="amh"><b>Board-Link</b></div>' +
+      '<div style="font-size: 16px; color: #DCD6F0; padding: 0 4px">Die Adresse deines Boards (endet auf …/exec?k=…). Sie bleibt nur auf diesem Gerät.</div>' +
+      '<input id="amLink" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec?k=…">' +
+      '<div class="amerr" id="amErr"></div>' +
+      '<div class="amrow"><button data-a="back">Abbrechen</button><button data-a="save" class="ok">Speichern</button></div></div>';
+    $('amLink').value = cur;
+  };
+  el.addEventListener('click', function (e) {
+    if (e.target === el) return close();
+    var b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'close') close();
+    else if (a === 'reload') { close(); try { AndroidApp.reload(); } catch (x) { location.reload(); } }
+    else if (a === 'quit') { try { AndroidApp.quit(); } catch (x) {} }
+    else if (a === 'link') linkForm();
+    else if (a === 'back') main();
+    else if (a === 'save') {
+      var l = ($('amLink').value || '').trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\/?#]+\/exec\?k=[^&\s#]+/.test(l)) { $('amErr').textContent = 'Das ist kein Board-Link (…/exec?k=…).'; return; }
+      try { AndroidApp.setLink(l); } catch (x) {}
+    }
+  });
+  main();
+  return true;
+};
+
 // ------------------------------------------------------------ zeitauswahl (in der Android-App)
 // Android zeigt für Uhrzeit-Felder alte Drehräder. In der App öffnet sich stattdessen diese Auswahl:
 // erst die Stunde antippen, dann die Minute (5-Minuten-Schritte), fertig.
@@ -1527,7 +1588,19 @@ window.addEventListener('orientationchange', function () { setTimeout(fit, 300);
 fit(); battery(); render(); applyArt(); load(); soundLabel();
 $('sound').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); openNight(); });
 $('diesel').onclick = function (e) { if (e) e.stopPropagation(); openFuelAll(); };
-document.addEventListener('touchend', function (e) {   // iPad: Tippen auf die Spritkachel sicher erkennen
+// iPad: Tippen auf die Spritkachel sicher erkennen – aber nur echtes Tippen, kein Wischen.
+var FUEL_TOUCH = null;
+document.addEventListener('touchstart', function (e) {
+  var t = e.touches && e.touches[0];
+  FUEL_TOUCH = t && e.target.closest && e.target.closest('#diesel') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+}, { passive: true });
+document.addEventListener('touchmove', function (e) {
+  var t = e.touches && e.touches[0];
+  if (FUEL_TOUCH && t && (Math.abs(t.clientX - FUEL_TOUCH.x) > 10 || Math.abs(t.clientY - FUEL_TOUCH.y) > 10)) FUEL_TOUCH = null;
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+  var f = FUEL_TOUCH; FUEL_TOUCH = null;
+  if (!f || Date.now() - f.at > 600) return;
   var t = e.target && e.target.closest ? e.target.closest('#diesel') : null;
   if (t && !DIMMED && !$('fuelAll')) { e.preventDefault(); openFuelAll(); }
 }, false);
