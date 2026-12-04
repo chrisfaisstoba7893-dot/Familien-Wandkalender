@@ -230,6 +230,8 @@
   #addSheet .note { font-size: 17px; color: var(--sub); margin: -6px 0 0; }
   #addSheet .del { font: inherit; font-size: 18px; padding: 12px 18px; border-radius: 10px; border: 1px solid #D9574C; background: transparent; color: #F2B3AC; cursor: pointer; }
   #addSheet { position: absolute; inset: 0; background: rgba(10, 8, 22, .72); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  body.kbd #addSheet, body.kbd #appMenu, body.kbd #todoAll { align-items: flex-start !important; padding-top: 14px; box-sizing: border-box; }
+  body.kbd #addSheet .sheet { max-height: 46%; overflow: auto; }
   #addSheet .sheet { width: 700px; background: var(--pn); border: 1px solid var(--pnb); border-radius: 18px; padding: 26px 30px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   #addSheet h3 { margin: 0; font-family: var(--hd); font-size: 24px; color: var(--tx); font-weight: 700; }
   #addSheet .lbl { font-family: var(--hd); font-size: 12px; letter-spacing: .2em; color: var(--acc); margin-bottom: 6px; }
@@ -1630,12 +1632,19 @@ function load(fresh) {
   }
 }
 var PORTRAIT = null;
+var LAST_FIT = 0;
+function typing() {
+  var a = document.activeElement;
+  return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|time|date)$/i.test(a.type))));
+}
 function fit() {
   // Querformat: mind. 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 1280 x 960).
   // Hochformat: 800 breit, alles untereinander (iPad -> 1067, Handy bis 1800).
   var port = window.innerHeight > window.innerWidth * 1.02;
-  var vv = window.visualViewport;
-  var iw = Math.max(1, vv ? vv.width : window.innerWidth), ih = Math.max(1, vv ? vv.height : window.innerHeight), W, H;
+  // Tastatur offen (Eingabefeld aktiv, gleiche Lage): Board NICHT verkleinern – sonst wird alles winzig.
+  if (typing() && PORTRAIT === port && LAST_FIT) return;
+  var iw = Math.max(1, window.innerWidth), ih = Math.max(1, window.innerHeight), W, H;
+  LAST_FIT = Date.now();
   // Ohne Runden rechnen, damit das Board genau bis an den Rand reicht (kein Streifen unten/rechts).
   if (port) { W = 800; H = Math.max(880, Math.min(1800, 800 * ih / iw)); }
   else {
@@ -1675,7 +1684,17 @@ function applyArt() {
   }
 }
 window.addEventListener('resize', fit);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+// Tastatur (iPad/Handy): Fenster nach oben rücken, damit sie über der Tastatur stehen bleiben,
+// und das Verschieben der Seite durch iOS sofort zurücknehmen.
+document.addEventListener('focusin', function () {
+  if (!typing()) return;
+  document.body.classList.add('kbd');
+  [0, 60, 300, 700].forEach(function (ms) { setTimeout(function () { window.scrollTo(0, 0); document.body.scrollTop = 0; }, ms); });
+}, true);
+document.addEventListener('focusout', function () {
+  setTimeout(function () { if (!typing()) { document.body.classList.remove('kbd'); window.scrollTo(0, 0); fit(); } }, 120);
+}, true);
+window.addEventListener('scroll', function () { if (window.scrollY) window.scrollTo(0, 0); });
 setTimeout(fit, 600); setTimeout(fit, 2000);   // iPad: Leisten blenden sich manchmal erst nach dem Laden aus
 window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 fit(); battery(); render(); applyArt(); load(); soundLabel();
