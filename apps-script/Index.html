@@ -211,7 +211,9 @@
   #fuelAll .fclose { font: inherit; font-size: 20px; padding: 12px 22px; border-radius: 10px; border: 0; background: #C9A44C; color: #1C1A2E; font-weight: 600; cursor: pointer; }
   #diesel { cursor: pointer; }
   #today::-webkit-scrollbar { display: none; }
-  #dim { position: absolute; inset: 0; background: #000; z-index: 50; display: none; }
+  /* Abdunkeln: deckt den GANZEN Bildschirm ab (liegt direkt im body, nicht im skalierten Board) */
+  #dim { position: fixed; top: -200px; left: -200px; right: -200px; bottom: -200px; background: #000; z-index: 9999; display: none; }
+  html.dimmed, html.dimmed body { background: #000 !important; }
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
   #remind .rlist { display: flex; flex-direction: column; gap: 16px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #remind .ritem { display: flex; align-items: center; gap: 20px; }
@@ -1179,7 +1181,10 @@ var LAST_TOUCH = Date.now(), DIMMED = false;
 function setDim(on) {
   if (window.AndroidApp && DIMMED !== on) { try { AndroidApp.setDim(!!on); } catch (e) {} }
   DIMMED = on;
-  var d = $('dim'); if (d) d.style.display = on ? 'block' : 'none';
+  var d = $('dim');
+  if (d && d.parentNode !== document.body) document.body.appendChild(d);   // raus aus dem Board, damit kein Rand bleibt
+  if (d) d.style.display = on ? 'block' : 'none';
+  document.documentElement.classList.toggle('dimmed', !!on);
 }
 function checkDim() {
   var m = DATA && DATA.dimMin;
