@@ -1640,10 +1640,13 @@ function typing() {
 function fit() {
   // Querformat: mind. 1280 breit, so hoch wie das Display es zulässt (iPad 4:3 -> 1280 x 960).
   // Hochformat: 800 breit, alles untereinander (iPad -> 1067, Handy bis 1800).
-  var port = window.innerHeight > window.innerWidth * 1.02;
+  var vv0 = window.visualViewport, ww = vv0 ? vv0.width : window.innerWidth, wh = vv0 ? vv0.height : window.innerHeight;
+  var port = typing() && PORTRAIT !== null ? PORTRAIT : wh > ww * 1.02;
   // Tastatur offen (Eingabefeld aktiv, gleiche Lage): Board NICHT verkleinern – sonst wird alles winzig.
   if (typing() && PORTRAIT === port && LAST_FIT) return;
-  var iw = Math.max(1, window.innerWidth), ih = Math.max(1, window.innerHeight), W, H;
+  // Sichtbaren Bereich messen (in der Android-App ist innerWidth falsch, visualViewport stimmt)
+  var vv = window.visualViewport;
+  var iw = Math.max(1, vv ? vv.width : window.innerWidth), ih = Math.max(1, vv ? vv.height : window.innerHeight), W, H;
   LAST_FIT = Date.now();
   // Ohne Runden rechnen, damit das Board genau bis an den Rand reicht (kein Streifen unten/rechts).
   if (port) { W = 800; H = Math.max(880, Math.min(1800, 800 * ih / iw)); }
@@ -1684,6 +1687,7 @@ function applyArt() {
   }
 }
 window.addEventListener('resize', fit);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
 // Tastatur (iPad/Handy): Fenster nach oben rücken, damit sie über der Tastatur stehen bleiben,
 // und das Verschieben der Seite durch iOS sofort zurücknehmen.
 document.addEventListener('focusin', function () {
