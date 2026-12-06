@@ -748,7 +748,7 @@ function openAdd(off, ev) {
       '<button class="cancel" id="addCancel">Abbrechen</button><button class="save" id="addSave">' + (ADD.ref ? 'Speichern' : 'Eintragen') + '</button></div>' +
     '</div>';
   $('stage').appendChild(el);
-  el.addEventListener('click', function (e) { if (e.target === el) closeAdd(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeAdd(); });
   $('addCancel').onclick = closeAdd;
   $('addSave').onclick = saveAdd;
   $('addTitle').value = ADD.title;
@@ -863,7 +863,7 @@ function openDay(off) {
     '<div class="btns"><button class="cancel" id="addCancel">Schließen</button><button class="save" id="dayNew">Neuer Termin</button></div>' +
     '</div>';
   $('stage').appendChild(el);
-  el.addEventListener('click', function (e) { if (e.target === el) closeAdd(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeAdd(); });
   $('addCancel').onclick = closeAdd;
   $('dayNew').onclick = function () { closeAdd(); openAdd(off); };
   $('dayList').addEventListener('click', function (e) {
@@ -956,7 +956,7 @@ function openNight() {
   $('vOn').onclick = function () { ADD.speakOff = false; draw(); };
   $('vOff').onclick = function () { ADD.speakOff = true; draw(); };
   var cancel = function () { applyTheme(ADD.was); closeAdd(); };
-  el.addEventListener('click', function (e) { if (e.target === el) cancel(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) cancel(); });
   $('addCancel').onclick = cancel;
   $('addSave').onclick = function () {
     var f = $('nFrom').value, t = $('nTo').value;
@@ -1350,7 +1350,7 @@ function todoForm(t) {
   };
   $('trDate').onchange = function () { if (this.value) { ADD.rd = this.value; drawWhen(); } };
   drawWhen();
-  el.addEventListener('click', function (e) { if (e.target === el) closeAdd(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeAdd(); });
   $('addCancel').onclick = closeAdd;
   var busy = function (b, txt) { var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].disabled = true; b.textContent = txt; };
   var free = function (b, txt, m) { var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].disabled = false; b.textContent = txt; alertTodo(m); };
@@ -1379,7 +1379,7 @@ function openTodoAll() {
   el.id = 'todoAll';
   el.style.cssText = 'position: absolute; inset: 0; z-index: 19; background: rgba(6, 6, 14, .72); display: flex; align-items: center; justify-content: center';
   $('stage').appendChild(el);
-  el.addEventListener('click', function (e) { if (e.target === el) closeTodoAll(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeTodoAll(); });
   drawTodoAll();
 }
 function closeTodoAll() { var el = $('todoAll'); if (el) el.parentNode.removeChild(el); }
@@ -1439,7 +1439,7 @@ window.appMenu = function () {
     $('amLink').value = cur;
   };
   el.addEventListener('click', function (e) {
-    if (e.target === el) return close();
+    if (e.target === el && DOWN_AT === el) return close();
     var b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return;
     var a = b.getAttribute('data-a');
     if (a === 'close') close();
@@ -1531,7 +1531,7 @@ function openTimePicker(input) {
   dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
   el.addEventListener('click', function (e) {
     var t = e.target;
-    if (t === el) return close();
+    if (t === el && DOWN_AT === el) return close();
     if (t.getAttribute && t.getAttribute('data-s')) { mode = t.getAttribute('data-s'); draw(); return; }
     if (t.classList && t.classList.contains('ok')) return done();
     if (t.classList && t.classList.contains('no')) return close();
@@ -1560,7 +1560,7 @@ function openFuelAll() {
   el.id = 'fuelAll';
   el.style.cssText = 'position: absolute; inset: 0; z-index: 19; background: rgba(6, 6, 14, .72); display: flex; align-items: center; justify-content: center';
   $('stage').appendChild(el);
-  el.addEventListener('click', function (e) { if (e.target === el) closeFuelAll(); });
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeFuelAll(); });
   FUEL_SEL = FUEL_SEL || (FUEL_ALL && FUEL_ALL.type) || 'e5';
   drawFuelAll('Preise werden geladen …');
   var ok = function (d) { FUEL_ALL = d; if (!FUEL_SEL || FUEL_TYPES.every(function (t) { return t[0] !== FUEL_SEL; })) FUEL_SEL = d.type || 'e5'; drawFuelAll(); };
@@ -1695,6 +1695,12 @@ function load(fresh) {
   }
 }
 var PORTRAIT = null;
+// Wo der Finger/Mauszeiger aufgesetzt hat. Fenster schließen nur, wenn auch im Hintergrund angefangen wurde –
+// sonst schließt ein Tippen ins Textfeld das Fenster, wenn es wegen der Tastatur nach oben rückt.
+var DOWN_AT = null;
+['touchstart', 'mousedown', 'pointerdown'].forEach(function (t) {
+  document.addEventListener(t, function (e) { DOWN_AT = e.target; }, { capture: true, passive: true });
+});
 var LAST_FIT = 0;
 function typing() {
   var a = document.activeElement;
