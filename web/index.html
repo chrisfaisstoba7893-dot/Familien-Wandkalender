@@ -219,6 +219,9 @@
   #remind { position: absolute; inset: 0; background: rgba(10, 8, 22, .78); display: flex; align-items: center; justify-content: center; z-index: 30; }
   #remind .rlist { display: flex; flex-direction: column; gap: 16px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #remind .ritem { display: flex; align-items: center; gap: 20px; }
+  #remind .rdone { font: inherit; font-size: 20px; padding: 10px 18px; border-radius: 12px; border: 0; background: var(--acc, #C9A44C); color: var(--acctx, #1C1A2E); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .titem .tr { display: block; font-size: .72em; color: var(--acc, #C9A44C); margin-top: 1px; }
+  #addSheet #trRow input { font: inherit; font-size: 20px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); }
   #remind .rmain { flex: 1; min-width: 0; }
   #remind .rside { display: flex; align-items: center; gap: 16px; }
   #remind .rcount { min-width: 150px; text-align: right; font-size: 34px; color: #E0A84A; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -485,7 +488,7 @@ function render() {
   var mins = minutesOfDay(now);
   applyNight();
   if (DATA && DATA.theme && DATA.theme !== THEME && !(ADD && ADD.night)) applyTheme(DATA.theme);
-  if (DATA) { checkReminders(); checkStarts(); checkBinReminder(); }   // auch nachts; eine Erinnerung weckt das Board
+  if (DATA) { checkReminders(); checkStarts(); checkBinReminder(); checkTodoReminders(); }   // auch nachts; eine Erinnerung weckt das Board
   soundLabel();
   var night = isNight(mins) && Date.now() > WAKE_UNTIL;
   $('day').className = night ? 'hidden' : '';
@@ -1185,12 +1188,21 @@ function drawReminders() {
       return '<div class="ritem" data-i="' + i + '"><div class="rmain">' +
         (n > 1 && r.head ? '<div class="cz" style="font-size: 15px; letter-spacing: .2em; color: #C9B37E">' + r.head + '</div>' : '') +
         (r.ev ? remEventHtml(r.ev, n === 1) : r.html) + '</div>' +
-        '<div class="rside"><div class="rcount"' + (r.ev ? ' data-start="' + r.ev.start + '">' + remCount(r.ev.start) : '>morgen') + '</div>' +
+        '<div class="rside"><div class="rcount"' + (r.ev ? ' data-start="' + r.ev.start + '">' + remCount(r.ev.start) : '>' + (r.right || 'morgen')) + '</div>' +
         '<div class="rx" data-x="' + i + '">✕</div></div></div>';
     }).join('') + '</div>' +
     '<div class="muted" style="font-size: 18px">' + (n > 1 ? '✕ schließt eine Erinnerung · daneben tippen schließt alle' : 'Antippen zum Schließen') + '</div></div>';
   $('stage').appendChild(el);
   el.onclick = function (ev) {
+    var dn = ev.target.closest ? ev.target.closest('[data-done]') : null;
+    if (dn) {
+      var tid = dn.getAttribute('data-done');
+      dn.textContent = '…'; dn.disabled = true;
+      todoCall('checkTodo', [tid], function () {
+        REM_LIST = REM_LIST.filter(function (r) { return r.key.indexOf('todo|' + tid + '|') !== 0; }); drawReminders();
+      }, function () { dn.textContent = '✓ Erledigt'; dn.disabled = false; });
+      return;
+    }
     var x = ev.target.closest ? ev.target.closest('[data-x]') : null;
     if (x && n > 1) { REM_LIST.splice(+x.getAttribute('data-x'), 1); drawReminders(); return; }
     REM_LIST = []; el.parentNode && el.parentNode.removeChild(el);
@@ -1240,8 +1252,32 @@ setInterval(checkDim, 3000);
 
 // ------------------------------------------------------------ to-do-liste
 var TODO_SHOW = 4;
+function remindMs(r) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(r || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0; }
+function remindText(r) {
+  var ms = remindMs(r); if (!ms) return '';
+  var d = new Date(ms), k = dayKey(ms), now = Date.now();
+  var day = k === dayKey(now) ? 'heute' : k === dayKey(now + 864e5) ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  return day + ' ' + hm(ms);
+}
 function todoRow(t) {
-  return '<div class="titem" data-tid="' + esc(t.id) + '"><span class="tb" data-tcheck="1"></span><span class="tt">' + esc(t.title) + '</span></div>';
+  var r = t.remind ? '<span class="tr">⏰ ' + esc(remindText(t.remind)) + '</span>' : '';
+  return '<div class="titem" data-tid="' + esc(t.id) + '"><span class="tb" data-tcheck="1"></span><span class="tt">' + esc(t.title) + r + '</span></div>';
+}
+// To-Do-Erinnerung zur gewählten Zeit: Gong, Fenster (mit "Erledigt"), Ansage – nur wenn noch offen.
+function checkTodoReminders() {
+  var list = (DATA && DATA.todos) || [], now = Date.now(), seen = {};
+  try { seen = JSON.parse(localStorage.getItem('todoRem') || '{}'); } catch (e) {}
+  list.forEach(function (t) {
+    var ms = remindMs(t.remind), key = 'todo|' + t.id + '|' + t.remind;
+    if (!ms || ms > now || now - ms > 3 * 3600000 || REMINDED[key] || seen[key]) return;
+    REMINDED[key] = 1; seen[key] = now;
+    addReminder({ key: key, head: 'TO-DO', right: 'jetzt', say: 'Erinnerung an dein To-Do: ' + t.title + '.',
+      html: '<div class="row" style="gap: 16px; align-items: center; font-size: 40px; line-height: 1.15; color: var(--tx, #F3E9D2)">' +
+        '<span style="font-size: 34px">☐</span><span class="grow">' + esc(t.title) + '</span>' +
+        '<button class="rdone" data-done="' + esc(t.id) + '">✓ Erledigt</button></div>' });
+  });
+  for (var k in seen) if (now - seen[k] > 4 * 864e5) delete seen[k];
+  try { localStorage.setItem('todoRem', JSON.stringify(seen)); } catch (e) {}
 }
 function renderTodo() {
   var el = $('todo'), list = DATA && DATA.todos;
@@ -1299,10 +1335,34 @@ function todoForm(t) {
   el.innerHTML = '<div class="sheet" style="width: 640px">' +
     '<h3>' + (t ? 'To-Do ändern' : 'Neues To-Do') + '</h3>' +
     '<div><div class="lbl">WAS IST ZU TUN</div><input id="todoText" type="text" maxlength="200" autocomplete="off" placeholder="z. B. Geschenk für Oma besorgen"></div>' +
+    '<div><div class="lbl">ERINNERN</div><div class="opts" id="trWhen"></div>' +
+      '<div class="row" id="trRow" style="gap: 12px; align-items: center; margin-top: 10px"><input id="trDate" type="date">' +
+      '<span class="muted">um</span><input id="trTime" type="time" value="16:00"><span class="muted">Uhr</span></div></div>' +
     '<div class="btns">' + (t ? '<button class="del" id="todoDel">Löschen</button>' : '') + '<span id="addMsg" class="msg"></span>' +
       '<button class="cancel" id="addCancel">Abbrechen</button><button class="save" id="addSave">' + (t ? 'Speichern' : 'Eintragen') + '</button></div></div>';
   $('stage').appendChild(el);
   $('todoText').value = t ? t.title : '';
+  // Erinnerung: Keine / Heute / Morgen / Datum – Uhrzeit voreingestellt 16:00
+  var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var today = iso(new Date()), tomorrow = iso(new Date(Date.now() + 864e5));
+  var had = t && t.remind ? t.remind.split(' ') : null;
+  ADD.rd = had ? had[0] : ''; $('trTime').value = had ? had[1] : '16:00';
+  var drawWhen = function () {
+    var sel = !ADD.rd ? 'none' : ADD.rd === today ? 'today' : ADD.rd === tomorrow ? 'tomorrow' : 'date';
+    $('trWhen').innerHTML = [['none', 'Keine'], ['today', 'Heute'], ['tomorrow', 'Morgen'], ['date', 'Datum']].map(function (o) {
+      return '<button class="opt' + (o[0] === sel ? ' on' : '') + '" data-rw="' + o[0] + '">' + o[1] + '</button>';
+    }).join('');
+    $('trRow').style.display = ADD.rd ? 'flex' : 'none';
+    $('trDate').style.display = sel === 'date' ? '' : 'none';
+    if (ADD.rd) $('trDate').value = ADD.rd;
+  };
+  $('trWhen').onclick = function (e) {
+    var w = e.target.getAttribute && e.target.getAttribute('data-rw'); if (!w) return;
+    ADD.rd = w === 'none' ? '' : w === 'today' ? today : w === 'tomorrow' ? tomorrow : (ADD.rd && ADD.rd !== today && ADD.rd !== tomorrow ? ADD.rd : iso(new Date(Date.now() + 2 * 864e5)));
+    drawWhen();
+  };
+  $('trDate').onchange = function () { if (this.value) { ADD.rd = this.value; drawWhen(); } };
+  drawWhen();
   el.addEventListener('click', function (e) { if (e.target === el) closeAdd(); });
   $('addCancel').onclick = closeAdd;
   var busy = function (b, txt) { var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].disabled = true; b.textContent = txt; };
@@ -1311,8 +1371,10 @@ function todoForm(t) {
   var save = function () {
     var v = $('todoText').value.trim(), b = $('addSave');
     if (!v) { alertTodo('Bitte etwas eintragen.'); return; }
+    var tm = ($('trTime').value || '16:00').slice(0, 5), rem = ADD.rd ? ADD.rd + ' ' + tm : '';
+    if (rem && new Date(ADD.rd + 'T' + tm + ':00').getTime() < Date.now() - 60000) { alertTodo('Diese Erinnerungszeit ist schon vorbei.'); return; }
     busy(b, 'Speichert …');
-    todoCall(t ? 'renameTodo' : 'addTodo', t ? [t.id, v] : [v], after, function (m) { free(b, t ? 'Speichern' : 'Eintragen', m); });
+    todoCall(t ? 'renameTodo' : 'addTodo', t ? [t.id, v, rem] : [v, rem], after, function (m) { free(b, t ? 'Speichern' : 'Eintragen', m); });
   };
   $('addSave').onclick = save;
   $('todoText').onkeydown = function (e) { if (e.key === 'Enter') save(); };

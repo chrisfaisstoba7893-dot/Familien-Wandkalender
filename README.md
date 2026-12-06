@@ -13,6 +13,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Nachtmodus** (00:30–05:00) mit gedimmter Uhr und Mondphase
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
+- **To-Do-Erinnerung:** beim Anlegen oder Ändern eines To-Dos optional „Erinnern“ (Heute, Morgen, Datum + Uhrzeit, Standard 16:00). Zur Zeit kommen Gong, Fenster mit „Erledigt“ und Ansage – nur wenn das To-Do noch offen ist.
 - **Erinnerungen** mit Gong (3×) und Ansage per Sprachausgabe, Zeit aus Google übernommen (sonst 30 Min). Mehrere gleichzeitig stehen in einem Fenster, jede mit eigenem Countdown und eigenem ✕.
 - **Terminbeginn:** tiefer Gong und Ansage („Jetzt beginnt: …“); der laufende Termin blinkt rot in „Heute“.
 - **Einstellungen am Board** (auf die Uhr tippen): Hintergrund mit passendem Farbschema und Schrift (Schwarzwald: Moos & Lora · Sterne: Pergament & Gold · Nachtblau: Mondlicht & Montserrat · Schwarz: Kontrast & Inter), Display abdunkeln (15 Sek bis 10 Min), Erinnerungston und Vorlesen an/aus, Stimme mit Probe (pro Gerät, Spaß-Stimmen werden übersprungen), Ruhezeit.

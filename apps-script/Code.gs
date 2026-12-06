@@ -228,12 +228,31 @@ function getTodos_() {
   do {
     var res = Tasks.Tasks.list(id, { showCompleted: false, showHidden: false, maxResults: 100, pageToken: token });
     (res.items || []).forEach(function (t) {
-      if (t.title && t.status !== 'completed') out.push({ id: t.id, title: t.title, due: t.due || '', pos: t.position || '' });
+      if (t.title && t.status !== 'completed') out.push({ id: t.id, title: t.title, due: t.due || '', pos: t.position || '', remind: remindOf_(t.notes) });
     });
     token = res.nextPageToken;
   } while (token);
   out.sort(function (a, b) { return a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : 0; });
-  return out.map(function (t) { return { id: t.id, title: t.title, due: t.due }; });
+  return out.map(function (t) { return { id: t.id, title: t.title, due: t.due, remind: t.remind }; });
+}
+
+// ---------------------------------------------------------------- To-Do-Erinnerung
+// Gespeichert in Google Tasks: Fälligkeitsdatum + Zeile "Erinnerung: 2026-12-07 16:00" in den Notizen.
+// So sieht man sie auch in der Google-Tasks-App; das Board meldet sich zur Uhrzeit (Gong, Fenster, Ansage).
+var REMIND_RX = /Erinnerung:\s*(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})/;
+function remindOf_(notes) {
+  var m = REMIND_RX.exec(notes || '');
+  return m ? m[1] + ' ' + (m[2].length === 4 ? '0' + m[2] : m[2]) : '';
+}
+function cleanRemind_(r) {
+  r = String(r == null ? '' : r).trim();
+  if (!r) return '';
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(r)) throw new Error('Erinnerung ungültig');
+  return r;
+}
+function notesWith_(notes, remind) {
+  var rest = String(notes || '').split('\n').filter(function (l) { return !REMIND_RX.test(l); }).join('\n').trim();
+  return remind ? ('Erinnerung: ' + remind + (rest ? '\n' + rest : '')) : rest;
 }
 
 function todoDone_(key) {
@@ -246,9 +265,11 @@ function todoText_(t) {
   return t;
 }
 
-function addTodo(key, title) {
+function addTodo(key, title, remind) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  Tasks.Tasks.insert({ title: todoText_(title) }, todoList_().id);
+  var r = cleanRemind_(remind), task = { title: todoText_(title) };
+  if (r) { task.notes = notesWith_('', r); task.due = r.slice(0, 10) + 'T00:00:00.000Z'; }
+  Tasks.Tasks.insert(task, todoList_().id);
   return todoDone_(key);
 }
 function checkTodo(key, id) {
@@ -256,9 +277,15 @@ function checkTodo(key, id) {
   Tasks.Tasks.patch({ status: 'completed' }, todoList_().id, String(id));
   return todoDone_(key);
 }
-function renameTodo(key, id, title) {
+function renameTodo(key, id, title, remind) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
-  Tasks.Tasks.patch({ title: todoText_(title) }, todoList_().id, String(id));
+  var patch = { title: todoText_(title) };
+  if (remind !== undefined && remind !== null) {          // Erinnerung setzen, ändern oder entfernen
+    var r = cleanRemind_(remind), listId = todoList_().id, cur = Tasks.Tasks.get(listId, String(id));
+    patch.notes = notesWith_(cur.notes, r);
+    patch.due = r ? r.slice(0, 10) + 'T00:00:00.000Z' : null;
+  }
+  Tasks.Tasks.patch(patch, todoList_().id, String(id));
   return todoDone_(key);
 }
 function deleteTodo(key, id) {
