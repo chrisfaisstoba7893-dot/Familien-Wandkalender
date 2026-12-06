@@ -21,7 +21,7 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Schnell aktuell:** neue Termine aus Google erscheinen nach etwa einer Minute, Antippen lädt sofort.
 - **Als App auf iPad/iPhone:** die Web-Version (`web/`, GitHub Pages) mit `?link=<eigener Board-Link>` in Safari öffnen → Teilen → *Zum Home-Bildschirm*. Startet im Vollbild mit eigenem Symbol.
 - **Ohne Google-Rahmen:** `web/index.html` über GitHub Pages öffnen und den eigenen Board-Link einmal mit `?link=` anhängen (wird nur auf dem Gerät gespeichert).
-- **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
+- **Müllkalender** mit Symbolen, automatisch aktuell über einen iCal-Link (z. B. abfall.io, `BIN_ICS_URL`). **Am Tag vor der Abholung** kommt automatisch ein To-Do („Gelben Sack rausstellen“) und um 18:00 Uhr ein Gong mit Hinweis am Board. Wird das To-Do abgehakt (am Board oder in Google Tasks), verschwinden Hinweis und Gong für diese Sorte (`BIN_TODO`, `BIN_REMIND_AT`; Test: `testBins`, `testBinTodos`).
 
 ## Einrichtung in Kürze
 

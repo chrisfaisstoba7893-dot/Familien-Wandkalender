@@ -50,7 +50,7 @@ function getBoardData(key, fresh) {
   out.binTodo = CONFIG.BIN_TODO === undefined ? BIN_TODO_DEFAULT : (CONFIG.BIN_TODO || {});
   out.bgPhoto = CONFIG.BG_PHOTO || '';
   section_(out, 'calendar', function () { return cached_('cal_v4', 25, getCalendar_); });
-  section_(out, 'bins', function () { return on('bins') ? getBins_(now) : null; });
+  section_(out, 'bins', function () { return on('bins') ? hideDoneBins_(getBins_(now), now) : null; });
   section_(out, 'weather', function () { return cached_('wx', 900, getWeather_); });
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
   section_(out, 'f1', function () { return on('f1') ? cached_('f1', 21600, getF1_) : null; });
@@ -237,7 +237,7 @@ function getTodos_() {
 }
 
 function todoDone_(key) {
-  CacheService.getScriptCache().remove('todo_v1');
+  CacheService.getScriptCache().removeAll(['todo_v1', 'bindone_v1']);
   return getBoardData(key);
 }
 function todoText_(t) {
@@ -312,6 +312,43 @@ function syncBinTodos_(now, force) {
     if (made.length) cache.remove('todo_v1');
   } finally { lock.releaseLock(); }
   return made;
+}
+
+/**
+ * Müll-To-Do abgehakt (am Board oder am Handy in Google Tasks) oder gelöscht:
+ * Karte in "Heute", Hinweis "Müll heute rausstellen" und Gong am Vortag entfallen.
+ * Der Abholtag bleibt im Wochenplan stehen.
+ */
+function binDoneMap_() {
+  return cached_('bindone_v1', 30, function () {
+    var state = {}, done = {};
+    try { state = JSON.parse(prop_('BIN_TODO_STATE') || '{}'); } catch (e) {}
+    var keys = Object.keys(state);
+    if (!keys.length || typeof Tasks === 'undefined') return done;
+    var listId = todoList_().id;
+    keys.forEach(function (k) {   // k = '2026-12-07|gelb'
+      var t = null;
+      try { t = Tasks.Tasks.get(listId, state[k]); } catch (e) { t = null; }
+      if (!t || t.status === 'completed' || t.deleted) done[k] = true;
+    });
+    return done;
+  });
+}
+function hideDoneBins_(bins, now) {
+  if (!bins) return bins;
+  var done = {};
+  try { done = binDoneMap_(); } catch (e) { return bins; }
+  var ds = fmt_(new Date(now.getTime() + 864e5), 'yyyy-MM-dd');   // Abholung morgen
+  var strip = function (b) {
+    if (!b || !b.types) return b;
+    var left = b.types.filter(function (t) { return !done[ds + '|' + t]; });
+    if (left.length === b.types.length) return b;
+    if (!left.length) return null;
+    return { types: left, label: left.map(function (k) { return BIN_NAMES[k] || k; }).join(' & ') };
+  };
+  bins.tomorrow = strip(bins.tomorrow);
+  bins.tonight = strip(bins.tonight);
+  return bins;
 }
 
 /** Im Editor ausführen: legt fällige Müll-To-Dos sofort an und zeigt die nächsten Termine. */
