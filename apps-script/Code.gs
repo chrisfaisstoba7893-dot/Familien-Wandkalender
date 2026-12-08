@@ -55,7 +55,7 @@ function getBoardData(key, fresh) {
   section_(out, 'drive', function () { return on('commute') && CONFIG.WORK ? getDriveForBoard_(now) : null; });
   section_(out, 'f1', function () { return on('f1') ? cached_('f1', 21600, getF1_) : null; });
   section_(out, 'bus', function () { return on('bus') ? cached_('bus', 60, getBus_) : null; });
-  section_(out, 'diesel', function () { return on('fuel') ? cached_('fuel_' + (CONFIG.FUEL_TYPE || 'e5') + '_' + (CONFIG.FUEL_SHOW || 3) + '_' + (CONFIG.FUEL_ALWAYS_SHOW || []).join(',').slice(0, 80), 900, getFuel_) : null; });
+  section_(out, 'diesel', function () { return on('fuel') ? getFuel_() : null; });
   section_(out, 'notices', function () { return on('notices') ? cached_('notices', 300, getNotices_) : []; });
   section_(out, 'dinners', function () { return on('dinners') ? cached_('dinners', 600, getDinners_) : {}; });
   if (on('todo') && on('bins') && typeof Tasks !== 'undefined') { try { syncBinTodos_(now, false); } catch (e) { out.errors.binTodos = String(e); } }
@@ -983,7 +983,12 @@ function tankerkoenigList_(type) {
 function getFuelList(key) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
   if (!prop_('TANKERKOENIG_KEY')) return { missingKey: true, stations: [] };
-  return cached_('fuelall_v1', 300, function () {
+  return fuelAll_();
+}
+
+/** Eine einzige Abfrage für Kachel UND Liste (alle Sorten), 5 Minuten zwischengespeichert – so stimmen beide immer überein. */
+function fuelAll_() {
+  return cached_('fuelall_v2', 300, function () {
     var key2 = prop_('TANKERKOENIG_KEY'), rad = Math.min(25, CONFIG.FUEL_RADIUS_KM || 10);
     var url = TK_BASE + '?lat=' + CONFIG.FUEL_LAT + '&lng=' + CONFIG.FUEL_LON + '&rad=' + rad +
       '&sort=dist&type=all&apikey=' + encodeURIComponent(key2);
@@ -996,7 +1001,7 @@ function getFuelList(key) {
     return {
       radius: rad, type: CONFIG.FUEL_TYPE || 'e5', time: Date.now(),
       stations: (j.stations || []).map(function (s) {
-        return { name: s.brand || s.name, full: s.name, street: ((s.street || '') + ' ' + (s.houseNumber || '')).trim(),
+        return { id: s.id, name: s.brand || s.name, full: s.name, street: ((s.street || '') + ' ' + (s.houseNumber || '')).trim(),
                  place: s.place || '', km: Math.round(Number(s.dist) * 10) / 10, open: !!s.isOpen,
                  e5: num(s.e5), e10: num(s.e10), diesel: num(s.diesel), pinned: pin.indexOf(s.id) !== -1 };
       })
@@ -1006,7 +1011,12 @@ function getFuelList(key) {
 
 function getFuel_() {
   if (!prop_('TANKERKOENIG_KEY')) return { missingKey: true };
-  return { stations: cheapestFuel_(tankerkoenigList_(CONFIG.FUEL_TYPE || 'e5'), CONFIG.FUEL_SHOW || 3, CONFIG.FUEL_ALWAYS_SHOW || []) };
+  // Kachel aus derselben Abfrage wie die Liste – gleicher Preis, gleicher Stand
+  var all = fuelAll_(), type = CONFIG.FUEL_TYPE || 'e5';
+  var stations = all.stations.map(function (s) {
+    return { id: s.id, brand: s.name, name: s.full, place: s.place, dist: s.km, isOpen: s.open, price: s[type] };
+  });
+  return { stations: cheapestFuel_(stations, CONFIG.FUEL_SHOW || 3, CONFIG.FUEL_ALWAYS_SHOW || []), time: all.time };
 }
 
 /**
