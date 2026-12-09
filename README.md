@@ -14,6 +14,8 @@ Basiert auf dem englischen *Family Dashboard*, angepasst für Deutschland.
 - **Notizen und Abendessen** der Woche aus Todoist (optional)
 - **To-Do-Liste** am Board: eintragen, abhaken, ändern, löschen. Synchron mit Google Tasks am Handy (im Editor einmal `setupTodo` ausführen).
 - **To-Do-Erinnerung:** beim Anlegen oder Ändern eines To-Dos optional „Erinnern“ (Heute, Morgen, Datum + Uhrzeit, Standard 16:00). Zur Zeit kommen Gong, Fenster mit „Erledigt“ und Ansage – nur wenn das To-Do noch offen ist.
+- **Terminsuche** (Lupe neben dem +): alle Kalender, ein Jahr zurück und zwei voraus, Filter nach Person, Treffer antippen zum Ändern.
+- **Kinder ohne eigenen Kalender:** in `PEOPLE` mit `inFamily: true` – ihre Termine stehen im Familienkalender als „Name: Termin“ und erscheinen am Board als eigene Person (z. B. mit Emoji).
 - **Woche · Monat · Jahr:** Die Wochenkachel lässt sich auf Monat (Kalenderblatt mit Terminen und Mülltagen) und Jahr (12 Monate mit Punkten) umschalten; Tag antippen zeigt seine Termine. Nach 5 Minuten zurück zur Woche.
 - **Erinnerungen** mit Gong (3×) und Ansage per Sprachausgabe, Zeit aus Google übernommen (sonst 30 Min). Mehrere gleichzeitig stehen in einem Fenster, jede mit eigenem Countdown und eigenem ✕.
 - **Terminbeginn:** tiefer Gong und Ansage („Jetzt beginnt: …“); der laufende Termin blinkt rot in „Heute“.

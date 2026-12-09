@@ -9,9 +9,14 @@
 // Personen auf dem Board. "owner" = das Google-Konto, in dem dieses Skript läuft.
 // Eine Person ohne Namen ('') wird in der Legende nicht angezeigt.
 // Symbole: king, queen, cat, car, candle (Haus), sun, moon, fuel, bin, frost, dinner.
+// Kinder ohne eigenen Kalender: inFamily: true → ihre Termine stehen im Familienkalender
+// mit dem Namen vorne im Titel, z. B. "Paul: Kinderarzt". Symbol 'emoji:…' zeigt ein Emoji.
+// Nicht gebraucht? Zeile löschen.
 var PEOPLE = {
   owner:    { name: 'Max',   color: '#2E7D4F', tint: '#DCEBDF', icon: 'king' },
   commuter: { name: 'Erika', color: '#B03A6F', tint: '#F3DDE7', icon: 'queen' },
+  kind1:    { name: 'Paul',  color: '#2F6FB3', tint: '#DCE8F5', icon: 'emoji:👦', inFamily: true },
+  kind2:    { name: 'Lena',  color: '#C9702B', tint: '#F8E6D2', icon: 'emoji:👧', inFamily: true },
   family:   { name: 'Familie', color: '#7A5C12', tint: '#EFE4C6', icon: 'candle' }
 };
 

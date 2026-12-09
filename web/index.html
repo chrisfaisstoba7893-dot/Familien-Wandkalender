@@ -109,6 +109,19 @@
   #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
   #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid var(--btb); background: transparent; color: var(--sub); cursor: pointer; }
   #tpick .tpbtns .ok { background: var(--acc); border-color: var(--acc); color: var(--acctx); font-weight: 600; }
+  /* ---- Terminsuche ---- */
+  .sbtn { position: relative; }
+  .sbtn::before { content: ''; position: absolute; left: 11px; top: 10px; width: 13px; height: 13px; border: 3px solid currentColor; border-radius: 50%; }
+  .sbtn::after { content: ''; position: absolute; left: 25px; top: 26px; width: 9px; height: 3px; background: currentColor; transform: rotate(45deg); border-radius: 2px; }
+  #srList .sgrp { font-size: 14px; letter-spacing: .22em; color: var(--acc); margin: 8px 2px 2px; }
+  #srList .sres { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; background: var(--bt); border: 1px solid var(--btb); cursor: pointer; }
+  #srList .sres .sd { width: 118px; flex: none; text-align: center; line-height: 1.15; }
+  #srList .sres .sd b { display: block; font-size: 22px; }
+  #srList .sres .sd span { font-size: 14px; color: var(--sub); }
+  #srList .sres .st { flex: 1; min-width: 0; }
+  #srList .sres .st div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #srList .sres.past { opacity: .6; }
+  #srList mark { background: rgba(201,164,76,.45); color: inherit; border-radius: 3px; padding: 0 1px; }
   /* ---- Woche / Monat / Jahr ---- */
   .vsw { display: inline-flex; border: 1px solid rgba(92,74,51,.35); border-radius: 999px; overflow: hidden; }
   .vsw button { font: inherit; font-size: 15px; padding: 5px 13px; border: 0; background: transparent; color: #5C4A33; cursor: pointer; }
@@ -278,7 +291,7 @@
   #addSheet .sheet { width: 700px; background: var(--pn); border: 1px solid var(--pnb); border-radius: 18px; padding: 26px 30px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   #addSheet h3 { margin: 0; font-family: var(--hd); font-size: 24px; color: var(--tx); font-weight: 700; }
   #addSheet .lbl { font-family: var(--hd); font-size: 12px; letter-spacing: .2em; color: var(--acc); margin-bottom: 6px; }
-  #addSheet input[type=text], #addSheet input[type=time] { width: 100%; box-sizing: border-box; font: inherit; font-size: 22px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); }
+  #addSheet input[type=text], #addSheet input[type=search], #addSheet input[type=time] { width: 100%; box-sizing: border-box; font: inherit; font-size: 22px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); }
   #addSheet input[type=time] { width: 170px; }
   #addSheet input[type=date] { font: inherit; font-size: 20px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--btb); background: var(--bt); color: var(--tx); }
   #addSheet .to { font-size: 20px; color: var(--sub); padding: 0 2px 14px; }
@@ -326,7 +339,7 @@
             <button class="vnav" id="vNext" aria-label="weiter">›</button>
           </span>
           <span class="row" style="gap: 14px; align-items: center"><span id="vSwitch" class="vsw"><button data-v="week">Woche</button><button data-v="month">Monat</button><button data-v="year">Jahr</button></span>
-            <span id="weekRange" style="font-size: 16px; font-style: italic; color: #5C4A33"></span><button class="addbtn" id="addBtn" aria-label="Termin eintragen">+</button></span>
+            <span id="weekRange" style="font-size: 16px; font-style: italic; color: #5C4A33"></span><button class="addbtn sbtn" id="searchBtn" aria-label="Termin suchen"></button><button class="addbtn" id="addBtn" aria-label="Termin eintragen">+</button></span>
         </div>
         <div id="week" style="flex: 1; overflow: hidden"></div>
         <div class="row" style="gap: 20px; padding-top: 10px; border-top: 1px solid #D8C9A6; font-size: 16px">
@@ -462,6 +475,8 @@ var ICONS = {
 };
 
 function svg(name, color, size, sw) {
+  // Emoji als Symbol (z. B. 'emoji:👦' für Kinder)
+  if (String(name).indexOf('emoji:') === 0) return '<span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: ' + (size || 24) + 'px; height: ' + (size || 24) + 'px; font-size: ' + Math.round((size || 24) * .9) + 'px; line-height: 1">' + String(name).slice(6) + '</span>';
   if (HFICONS[name]) return '<svg width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="' + (HFVIEW[name] || '0 0 1024 1024') + '" style="color: ' + color +
     '; display: block; flex: none" aria-hidden="true">' + HFICONS[name] + '</svg>';
   return '<svg width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="0 0 24 24" fill="none" stroke="' + color +
@@ -520,6 +535,8 @@ function weatherWord(w) {
   if (c <= 2) return 'Teils bewölkt';
   return 'Bewölkt';
 }
+/** Alle Personen in der Reihenfolge aus der Config (Eltern, Kinder, Familie). */
+function peopleKeys() { return Object.keys((DATA && DATA.people) || { owner: 1, commuter: 1, family: 1 }); }
 function person(key) { return (DATA && DATA.people && DATA.people[key]) || { name: key, color: '#7A5C12', tint: '#EFE4C6', icon: 'candle' }; }
 
 // ------------------------------------------------------------ render
@@ -709,7 +726,7 @@ function renderWeek(now) {
   }
   $('week').innerHTML = html;
   $('weekRange').textContent = first.day + '. – ' + last.day + '. ' + last.month;
-  var ppl = ['owner', 'commuter', 'family'];
+  var ppl = peopleKeys();
   $('legend').innerHTML = ppl.filter(function (k) { return person(k).name; }).map(function (k) {
     var pp = person(k);
     return '<span class="row" style="gap: 6px">' + svg(pp.icon, pp.color, 18, 2) + esc(pp.name) + '</span>';
@@ -852,7 +869,7 @@ function renderYear() {
     for (var p = 0; p < pad; p++) cells += '<span></span>';
     for (var x = 1; x <= n; x++) {
       var k2 = VIEW.y + '-' + pad2(m + 1) + '-' + pad2(x), w = byDay[k2];
-      var dots = w ? '<i>' + ['owner', 'commuter', 'family'].filter(function (q) { return w[q]; }).map(function (q) { return '<b style="background: ' + person(q).color + '"></b>'; }).join('') + '</i>' : '';
+      var dots = w ? '<i>' + peopleKeys().filter(function (q) { return w[q]; }).map(function (q) { return '<b style="background: ' + person(q).color + '"></b>'; }).join('') + '</i>' : '';
       cells += '<span' + (k2 === today ? ' class="t"' : '') + '>' + x + dots + '</span>';
     }
     var cur = new Date().getFullYear() === VIEW.y && new Date().getMonth() === m;
@@ -887,6 +904,80 @@ function openDayAt(iso) {
     var c = tapped(e, this, 'data-ei'), ev = c && evs[Number(c.getAttribute('data-ei'))];
     if (ev && ev.id) { closeAdd(); openAdd(0, ev); }
   });
+}
+
+// ------------------------------------------------------------ terminsuche
+var SEARCH = { q: '', who: 'all', data: null, t: 0 };
+function searchCall(q, ok, bad) {
+  if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { bad(e && e.message); }).searchEvents(BOARD_KEY, q);
+  else if (API_URL) fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: BOARD_KEY, fn: 'searchEvents', args: [q] }) })
+    .then(function (r) { return r.json(); }).then(function (d) { if (d && d.error) bad(d.error); else ok(d); }).catch(function () { bad(); });
+  else bad('Keine Verbindung.');
+}
+function openSearch() {
+  if ($('addSheet')) return;
+  ADD = { search: true };
+  var el = document.createElement('div'); el.id = 'addSheet';
+  el.innerHTML = '<div class="sheet" style="width: 720px; max-height: 860px">' +
+    '<h3>Termin suchen</h3>' +
+    '<input id="srQ" type="search" style="-webkit-appearance: none; appearance: none" maxlength="60" autocomplete="off" placeholder="z. B. Zahnarzt, Geburtstag, Urlaub …">' +
+    '<div class="opts" id="srWho"></div>' +
+    '<div id="srList" style="display: flex; flex-direction: column; gap: 8px; overflow: auto; min-height: 120px; max-height: 560px"></div>' +
+    '<div class="btns"><span id="srMsg" class="msg"></span><button class="cancel" id="addCancel">Schließen</button></div></div>';
+  $('stage').appendChild(el);
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeAdd(); });
+  $('addCancel').onclick = closeAdd;
+  $('srQ').value = SEARCH.q;
+  var go = function () {
+    var q = $('srQ').value.trim();
+    if (q === SEARCH.q && SEARCH.data) { drawSearch(); return; }
+    SEARCH.q = q; SEARCH.data = null;
+    if (q.length < 2) { drawSearch(); return; }
+    $('srMsg').textContent = 'Sucht …';
+    var my = ++SEARCH.t;
+    searchCall(q, function (d) { if (my !== SEARCH.t || !$('srList')) return; SEARCH.data = d; $('srMsg').textContent = ''; drawSearch(); },
+      function (m) { if (my === SEARCH.t && $('srMsg')) $('srMsg').textContent = m || 'Suche hat nicht geklappt.'; });
+  };
+  var timer = null;
+  $('srQ').oninput = function () { clearTimeout(timer); timer = setTimeout(go, 450); };
+  $('srQ').onkeydown = function (e) { if (e.key === 'Enter') { clearTimeout(timer); go(); try { this.blur(); } catch (x) {} } };
+  $('srWho').onclick = function (e) { var b = e.target.closest ? e.target.closest('[data-sw]') : null; if (b) { SEARCH.who = b.getAttribute('data-sw'); drawSearch(); } };
+  $('srList').onclick = function (e) {
+    var r = e.target.closest ? e.target.closest('[data-si]') : null; if (!r || !SEARCH.data) return;
+    var ev = SEARCH.data.events[Number(r.getAttribute('data-si'))];
+    if (ev && ev.id) { closeAdd(); openAdd(0, ev); }
+  };
+  drawSearch();
+  setTimeout(function () { try { $('srQ').focus(); } catch (e) {} }, 60);
+}
+function drawSearch() {
+  if (!$('srList')) return;
+  var who = ['all'].concat(peopleKeys()).filter(function (k) { return k === 'all' || person(k).name; });
+  $('srWho').innerHTML = who.map(function (k) {
+    var pp = k === 'all' ? null : person(k);
+    return '<button class="opt' + (SEARCH.who === k ? ' on' : '') + '" data-sw="' + k + '">' + (pp ? svg(pp.icon, pp.color, 20, 2) + esc(pp.name) : 'Alle') + '</button>';
+  }).join('');
+  var d = SEARCH.data;
+  if (!d) { $('srList').innerHTML = '<div class="muted" style="font-size: 19px; padding: 10px 2px">' + (SEARCH.q.length < 2 ? 'Mindestens 2 Buchstaben eingeben. Gesucht wird ein Jahr zurück und zwei Jahre voraus.' : '') + '</div>'; return; }
+  var now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  var list = d.events.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return SEARCH.who === 'all' || x.e.who === SEARCH.who; });
+  var rx = null; try { rx = new RegExp('(' + d.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'); } catch (x) {}
+  var mark = function (t) { var h = esc(t); return rx ? h.replace(rx, '<mark>$1</mark>') : h; };
+  var row = function (x, past) {
+    var e = x.e, pp = person(e.who), p = parts(e.start), dt = new Date(e.start);
+    return '<div class="sres' + (past ? ' past' : '') + '" data-si="' + x.i + '">' +
+      '<div class="sd"><b>' + p.day + '. ' + MONTHS[dt.getMonth()].slice(0, 3) + '</b><span>' + p.weekday.slice(0, 2) + ' · ' + dt.getFullYear() + '</span></div>' +
+      '<span class="badge" style="width: 40px; height: 40px; background: ' + pp.tint + '">' + svg(pp.icon, pp.color, 22) + '</span>' +
+      '<div class="st"><div style="font-size: 22px">' + mark(e.title) + '</div><div class="muted" style="font-size: 15px">' + esc(pp.name) + ' · ' +
+        (e.allDay ? 'Ganztägig' : hm(e.start) + '–' + hm(e.end)) + (e.where ? ' · ' + esc(e.where) : '') + '</div></div></div>';
+  };
+  var next = list.filter(function (x) { return (x.e.allDay ? x.e.end > t0.getTime() : x.e.end > now); });
+  var past = list.filter(function (x) { return next.indexOf(x) === -1; }).reverse();
+  var html = '';
+  if (next.length) html += '<div class="sgrp">KOMMENDE · ' + next.length + '</div>' + next.map(function (x) { return row(x, false); }).join('');
+  if (past.length) html += '<div class="sgrp">VERGANGENE · ' + past.length + '</div>' + past.map(function (x) { return row(x, true); }).join('');
+  $('srList').innerHTML = html || '<div class="muted" style="font-size: 19px; padding: 10px 2px">Keine Termine zu „' + esc(d.q) + '“ gefunden.</div>';
+  if (d.more) $('srMsg').textContent = 'Nur die ersten 150 Treffer – Suche genauer eingrenzen.';
 }
 
 // ------------------------------------------------------------ termin eintragen
@@ -955,7 +1046,7 @@ function openAdd(off, ev) {
   if (!ADD.ref) setTimeout(function () { try { $('addTitle').focus(); } catch (e) {} }, 50);
 }
 function drawAdd() {
-  var who = ['owner', 'commuter', 'family'].filter(function (k) { return person(k).name; });
+  var who = peopleKeys().filter(function (k) { return person(k).name; });
   $('addWho').innerHTML = who.map(function (k) {
     var pp = person(k);
     return '<button class="opt' + (ADD.who === k ? ' on' : '') + '" data-who="' + k + '">' + svg(pp.icon, pp.color, 22, 2) + esc(pp.name) + '</button>';
@@ -999,7 +1090,7 @@ function sendBoard(fn, args, btn, label) {
     btn.textContent = label; btn.removeAttribute('data-sure');
     $('addMsg').textContent = m || 'Das hat nicht geklappt.';
   };
-  var done = function (d) { RANGE = {}; if (d) { DATA = d; render(); } closeAdd(); };
+  var done = function (d) { RANGE = {}; SEARCH.data = null; if (d) { DATA = d; render(); } closeAdd(); };
   if (window.google && google.script && google.script.run) {
     var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (e) { fail(e && e.message); });
     r[fn].apply(r, [BOARD_KEY].concat(args));
@@ -1962,6 +2053,7 @@ document.addEventListener('touchend', function (e) {
   if (t && !DIMMED && !$('fuelAll')) { e.preventDefault(); openFuelAll(); }
 }, false);
 $('addBtn').onclick = function (e) { e.stopPropagation(); openAdd(0); };
+$('searchBtn').onclick = function (e) { e.stopPropagation(); openSearch(); };
 $('clock').addEventListener('click', openNight);
 $('night').addEventListener('click', function () { WAKE_UNTIL = Date.now() + 5 * 60000; render(); });
 function tapped(e, root, attr) {

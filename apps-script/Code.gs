@@ -64,10 +64,27 @@ function getBoardData(key, fresh) {
 }
 
 // ---------------------------------------------------------------- edit from the board
-/** The calendar behind 'owner' | 'commuter' | 'family'. */
+// ---------------------------------------------------------------- Kinder im Familienkalender
+/** Personen ohne eigenen Kalender (PEOPLE[x].inFamily) – stehen im Familienkalender. */
+function inFamily_(who) { return !!(PEOPLE[who] && PEOPLE[who].inFamily); }
+/** Familienkalender-Termin: "Paul: Kinderarzt" → Person Paul, Titel "Kinderarzt". */
+function tagKid_(o) {
+  if (!o || o.who !== 'family') return o;
+  Object.keys(PEOPLE).forEach(function (k) {
+    var n = PEOPLE[k].name;
+    if (o.who !== 'family' || !inFamily_(k) || !n) return;
+    var m = new RegExp('^\\s*' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:\\-–]\\s*', 'i').exec(o.title || '');
+    if (m) { o.who = k; o.title = o.title.slice(m[0].length) || o.title; }
+  });
+  return o;
+}
+/** Titel, wie er im Kalender steht (Kinder bekommen ihren Namen davor). */
+function calTitle_(who, title) { return inFamily_(who) ? PEOPLE[who].name + ': ' + title : title; }
+
+/** The calendar behind 'owner' | 'commuter' | 'family' (Kinder → Familienkalender). */
 function calFor_(who) {
   var cal = who === 'commuter' ? findCalendar_(CONFIG.COMMUTER_CALENDAR)
-          : who === 'family' ? findCalendar_(CONFIG.FAMILY_CALENDAR)
+          : (who === 'family' || inFamily_(who)) ? findCalendar_(CONFIG.FAMILY_CALENDAR)
           : CalendarApp.getDefaultCalendar();
   if (!cal) throw new Error('Kalender nicht gefunden');
   return cal;
@@ -136,6 +153,7 @@ function done_(key) {
 function addEvent(key, ev) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
   var p = parseEvent_(ev), cal = calFor_(ev.who);
+  p.title = calTitle_(ev.who, p.title);
   try { createParsed_(cal, p); } catch (err) { throw writeError_(err); }
   return done_(key);
 }
@@ -144,8 +162,10 @@ function addEvent(key, ev) {
 function updateEvent(key, ref, ev) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
   var p = parseEvent_(ev), old = findEvent_(ref);
+  p.title = calTitle_(ev.who, p.title);
+  var calKey = function (w) { return inFamily_(w) ? 'family' : w; };
   try {
-    if (ev.who !== ref.who) {
+    if (calKey(ev.who) !== calKey(ref.who)) {
       createParsed_(calFor_(ev.who), p);
       old.deleteEvent();
     } else {
@@ -390,7 +410,7 @@ function testBinTodos() {
 }
 
 /** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
-var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo, getFuelList: getFuelList, getRange: getRange };
+var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo, getFuelList: getFuelList, getRange: getRange, searchEvents: searchEvents };
 
 function section_(out, name, fn) {
   try { out[name] = fn(); } catch (err) { out[name] = null; out.errors[name] = String(err && err.message || err); }
@@ -467,6 +487,7 @@ function getCalendar_() {
         allDay: ev.isAllDayEvent(),
         rem: ev.isAllDayEvent() ? [] : (g && gk in g ? g[gk] : remindersOf_(ev, who))
       });
+      tagKid_(events[events.length - 1]);
     });
   }
   add(CalendarApp.getDefaultCalendar(), 'owner');
@@ -492,8 +513,8 @@ function getRange(key, from, days) {
     var add = function (cal, who) {
       if (!cal) return;
       cal.getEvents(start, end).forEach(function (ev) {
-        events.push({ who: who, id: ev.getId(), rec: ev.isRecurringEvent(), title: ev.getTitle(),
-                      start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent() });
+        events.push(tagKid_({ who: who, id: ev.getId(), rec: ev.isRecurringEvent(), title: ev.getTitle(),
+                      start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent() }));
       });
     };
     add(CalendarApp.getDefaultCalendar(), 'owner');
@@ -509,6 +530,30 @@ function getRange(key, from, days) {
     } catch (e) {}
     return { from: from, days: days, events: events, bins: bins };
   });
+}
+
+/** Terminsuche: alle drei Kalender, 1 Jahr zurück bis 2 Jahre voraus (Titel, Ort, Beschreibung). */
+function searchEvents(key, q) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  q = String(q || '').trim().slice(0, 60);
+  if (q.length < 2) return { q: q, events: [] };
+  var now = new Date(), start = new Date(now.getTime() - 365 * 864e5), end = new Date(now.getTime() + 730 * 864e5);
+  var out = [], seen = {};
+  var add = function (cal, who) {
+    if (!cal) return;
+    cal.getEvents(start, end, { search: q }).forEach(function (ev) {
+      var k = who + '|' + ev.getId() + '|' + ev.getStartTime().getTime();
+      if (seen[k]) return; seen[k] = 1;
+      out.push(tagKid_({ who: who, id: ev.getId(), rec: ev.isRecurringEvent(), title: ev.getTitle(),
+                 start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent(),
+                 where: ev.getLocation() || '' }));
+    });
+  };
+  add(CalendarApp.getDefaultCalendar(), 'owner');
+  add(findCalendar_(CONFIG.COMMUTER_CALENDAR), 'commuter');
+  add(findCalendar_(CONFIG.FAMILY_CALENDAR), 'family');
+  out.sort(function (a, b) { return a.start - b.start; });
+  return { q: q, events: out.slice(0, 150), more: out.length > 150 };
 }
 
 function findCalendar_(idOrName) {
