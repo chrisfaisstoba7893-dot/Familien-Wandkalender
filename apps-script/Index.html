@@ -110,6 +110,45 @@
   #tpick .tpbtns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
   #tpick .tpbtns button { font: inherit; font-size: 20px; padding: 12px 24px; border-radius: 12px; border: 1px solid var(--btb); background: transparent; color: var(--sub); cursor: pointer; }
   #tpick .tpbtns .ok { background: var(--acc); border-color: var(--acc); color: var(--acctx); font-weight: 600; }
+  /* ---- Woche / Monat / Jahr ---- */
+  .vsw { display: inline-flex; border: 1px solid rgba(92,74,51,.35); border-radius: 999px; overflow: hidden; }
+  .vsw button { font: inherit; font-size: 15px; padding: 5px 13px; border: 0; background: transparent; color: #5C4A33; cursor: pointer; }
+  .vsw button.on { background: #5C4A33; color: #F3E9D2; }
+  .vnav { font: inherit; font-size: 26px; line-height: 1; padding: 0 6px; border: 0; background: transparent; color: #5C4A33; cursor: pointer; display: none; }
+  #weekPanel.vm .vnav, #weekPanel.vy .vnav { display: inline-block; }
+  #weekPanel.vm #weekRange, #weekPanel.vy #weekRange { display: none; }
+  #weekPanel.vm #week, #weekPanel.vy #week { display: flex; flex-direction: column; }
+  .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 4px; flex: 1; min-height: 0; }
+  .mhead { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 13px; letter-spacing: .15em; color: #7A6548; text-align: center; padding-bottom: 2px; }
+  .mday { position: relative; border-radius: 8px; padding: 3px 5px; background: rgba(255,255,255,.28); min-height: 0; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+  .mday.out { opacity: .38; }
+  .mday.today { box-shadow: inset 0 0 0 2px #B0892E; background: rgba(201,164,76,.22); }
+  .mday .mn { font-size: 16px; font-weight: 600; line-height: 1.1; display: flex; align-items: center; gap: 3px; }
+  .mday .me { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 5px; border-left: 3px solid; border-radius: 2px; }
+  .mday .mm { font-size: 12px; color: #7A6548; }
+  .ygrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px 16px; flex: 1; min-height: 0; }
+  body.portrait .ygrid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+  body.portrait .ymon .yd { font-size: 10.5px; }
+  body.portrait .ymon .yt { font-size: 14px; }
+  /* Monat/Jahr im Hochformat: "Heute" kleiner, damit der Kalender Platz hat */
+  body.portrait.vbig .col-l { max-height: 30%; }
+  body.portrait.vbig .mday .me { font-size: 11.5px; }
+  .ymon { cursor: pointer; border-radius: 10px; padding: 4px 6px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .ymon .yd { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .ymon.cur { background: rgba(201,164,76,.18); }
+  .ymon .yt { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .ymon .yd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; font-size: 11.5px; text-align: center; }
+  .ymon .yd span { position: relative; padding-bottom: 5px; line-height: 1.25; }
+  .ymon .yd span.t { background: #B0892E; color: #fff; border-radius: 4px; }
+  .ymon .yd i { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; gap: 1px; }
+  .ymon .yd i b { width: 4px; height: 4px; border-radius: 50%; display: block; }
+  .vload { display: flex; align-items: center; justify-content: center; height: 100%; color: #7A6548; font-style: italic; font-size: 20px; }
+  body.th-nachtblau .vsw button, body.th-nachtblau .vnav, body.th-schwarz .vsw button, body.th-schwarz .vnav { color: var(--tx); }
+  body.th-nachtblau .vsw button.on, body.th-schwarz .vsw button.on { background: var(--acc); color: var(--acctx); }
+  body.th-nachtblau .vsw, body.th-schwarz .vsw { border-color: var(--btb); }
+  body.th-nachtblau .mday, body.th-schwarz .mday { background: rgba(255,255,255,.06); }
+  body.th-nachtblau .mhead, body.th-nachtblau .mday .mm, body.th-schwarz .mhead, body.th-schwarz .mday .mm, body.th-nachtblau .vload, body.th-schwarz .vload { color: var(--sub); }
+  body.th-wald .vsw button { color: #2E4A38; } body.th-wald .vsw button.on { background: #4F7A5A; color: #fff; } body.th-wald .vnav { color: #2E4A38; }
   /* ---- Farbschemata: wechseln mit dem Hintergrund (Einstellungen) ---- */
   /* Schwarzwald: Moos & Wald, Lora */
   body.th-wald #stage, body.th-wald #stage * { font-family: 'Lora', Georgia, serif !important; }
@@ -282,8 +321,13 @@
       <div id="f1"></div>
       <div id="weekPanel" class="parch" style="position: relative; flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 18px 28px 18px 40px; border-radius: 16px; min-height: 0">
         <div class="row" style="justify-content: space-between; align-items: baseline">
-          <h2 class="cz" style="margin: 0; font-size: 24px; font-weight: 700">Die Woche</h2>
-          <span class="row" style="gap: 14px"><span id="weekRange" style="font-size: 16px; font-style: italic; color: #5C4A33"></span><button class="addbtn" id="addBtn" aria-label="Termin eintragen">+</button></span>
+          <span class="row" style="gap: 10px; align-items: baseline; min-width: 0">
+            <button class="vnav" id="vPrev" aria-label="zurück">‹</button>
+            <h2 class="cz" id="weekTitle" style="margin: 0; font-size: 24px; font-weight: 700; white-space: nowrap">Die Woche</h2>
+            <button class="vnav" id="vNext" aria-label="weiter">›</button>
+          </span>
+          <span class="row" style="gap: 14px; align-items: center"><span id="vSwitch" class="vsw"><button data-v="week">Woche</button><button data-v="month">Monat</button><button data-v="year">Jahr</button></span>
+            <span id="weekRange" style="font-size: 16px; font-style: italic; color: #5C4A33"></span><button class="addbtn" id="addBtn" aria-label="Termin eintragen">+</button></span>
         </div>
         <div id="week" style="flex: 1; overflow: hidden"></div>
         <div class="row" style="gap: 20px; padding-top: 10px; border-top: 1px solid #D8C9A6; font-size: 16px">
@@ -509,8 +553,7 @@ function render() {
   renderBins(now, mins);
   renderToday(now, mins);
   renderF1(now);
-  renderWeek(now);
-  fitWeek();
+  renderView(now);
   if ($('todoAll') && !$('addSheet')) drawTodoAll();
   renderBus(now);
   renderDiesel();
@@ -715,6 +758,123 @@ function renderDiesel() {
   $('diesel').innerHTML = head + body;
 }
 
+// ------------------------------------------------------------ ansicht: woche / monat / jahr
+var VIEW = { mode: 'week', y: 0, m: 0 }, RANGE = {}, RANGE_BUSY = {};
+var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function setView(mode, y, m) {
+  var t = new Date();
+  VIEW = { mode: mode, y: y != null ? y : t.getFullYear(), m: m != null ? m : t.getMonth() };
+  render();
+}
+function renderView(now) {
+  var panel = $('weekPanel');
+  panel.classList.toggle('vm', VIEW.mode === 'month'); panel.classList.toggle('vy', VIEW.mode === 'year');
+  document.body.classList.toggle('vbig', VIEW.mode !== 'week');
+  var bs = document.querySelectorAll('#vSwitch button');
+  for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-v') === VIEW.mode ? 'on' : '';
+  if (VIEW.mode === 'month') { renderMonth(); return; }
+  if (VIEW.mode === 'year') { renderYear(); return; }
+  $('weekTitle').textContent = 'Die Woche';
+  $('week').style.removeProperty('--chip');
+  renderWeek(now);
+  fitWeek();
+}
+/** Termine für einen Zeitraum holen (Monat/Jahr), 2 Minuten im Board gemerkt. */
+function rangeData(from, days) {
+  var k = from + '_' + days, r = RANGE[k];
+  if (r && Date.now() - r.at < 120000) return r.data;
+  if (!RANGE_BUSY[k]) {
+    RANGE_BUSY[k] = 1;
+    var ok = function (d) { RANGE_BUSY[k] = 0; if (d && d.events) { RANGE[k] = { at: Date.now(), data: d }; if (VIEW.mode !== 'week') renderView(Date.now()); } };
+    var bad = function () { RANGE_BUSY[k] = 0; };
+    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(bad).getRange(BOARD_KEY, from, days);
+    else if (API_URL) fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: BOARD_KEY, fn: 'getRange', args: [from, days] }) })
+      .then(function (x) { return x.json(); }).then(function (d) { if (d && d.error) bad(); else ok(d); }).catch(bad);
+  }
+  return r ? r.data : null;
+}
+function eventsOn(evs, d) {
+  var a = d.getTime(), b = a + 864e5, key = isoOf(d);
+  return evs.filter(function (e) {
+    return e.allDay ? (e.start < b && e.end > a) : isoOf(new Date(e.start)) === key;
+  }).sort(function (x, y) { return (y.allDay ? 1 : 0) - (x.allDay ? 1 : 0) || x.start - y.start; });
+}
+function renderMonth() {
+  var first = new Date(VIEW.y, VIEW.m, 1), start = new Date(first);
+  start.setDate(1 - ((first.getDay() + 6) % 7));                 // Montag davor
+  $('weekTitle').textContent = MONTHS[VIEW.m] + ' ' + VIEW.y;
+  var d = rangeData(isoOf(start), 42);
+  if (!d) { $('week').innerHTML = '<div class="vload">Termine werden geladen …</div>'; return; }
+  var today = isoOf(new Date()), html = '<div class="mhead">' + ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><div class="mgrid">';
+  for (var i = 0; i < 42; i++) {
+    var day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), key = isoOf(day);
+    var evs = eventsOn(d.events, day), bins = (d.bins[key] || []);
+    var lines = evs.slice(0, 3).map(function (e) {
+      var pp = person(e.who);
+      return '<span class="me" style="border-color: ' + pp.color + '">' + (e.allDay ? '' : hm(e.start) + ' ') + esc(e.title) + '</span>';
+    }).join('');
+    html += '<div class="mday' + (day.getMonth() !== VIEW.m ? ' out' : '') + (key === today ? ' today' : '') + '" data-mday="' + key + '">' +
+      '<span class="mn">' + day.getDate() + bins.map(function (t) { var st = binStyle(t); return svg(st.icon, st.color, 14, 2); }).join('') + '</span>' +
+      lines + (evs.length > 3 ? '<span class="mm">+' + (evs.length - 3) + ' weitere</span>' : '') + '</div>';
+  }
+  $('week').innerHTML = html + '</div>';
+}
+function renderYear() {
+  $('weekTitle').textContent = String(VIEW.y);
+  var days = (new Date(VIEW.y + 1, 0, 1) - new Date(VIEW.y, 0, 1)) / 864e5;
+  var d = rangeData(VIEW.y + '-01-01', Math.round(days));
+  if (!d) { $('week').innerHTML = '<div class="vload">Termine werden geladen …</div>'; return; }
+  var today = isoOf(new Date()), byDay = {};
+  d.events.forEach(function (e) {
+    var s0 = new Date(e.start), e0 = e.allDay ? new Date(e.end - 1) : s0;
+    for (var t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate()); t <= e0; t.setDate(t.getDate() + 1)) {
+      var k = isoOf(t); (byDay[k] = byDay[k] || {})[e.who] = 1;
+    }
+  });
+  var html = '<div class="ygrid">';
+  for (var m = 0; m < 12; m++) {
+    var f = new Date(VIEW.y, m, 1), pad = (f.getDay() + 6) % 7, n = new Date(VIEW.y, m + 1, 0).getDate(), cells = '';
+    for (var p = 0; p < pad; p++) cells += '<span></span>';
+    for (var x = 1; x <= n; x++) {
+      var k2 = VIEW.y + '-' + pad2(m + 1) + '-' + pad2(x), w = byDay[k2];
+      var dots = w ? '<i>' + ['owner', 'commuter', 'family'].filter(function (q) { return w[q]; }).map(function (q) { return '<b style="background: ' + person(q).color + '"></b>'; }).join('') + '</i>' : '';
+      cells += '<span' + (k2 === today ? ' class="t"' : '') + '>' + x + dots + '</span>';
+    }
+    var cur = new Date().getFullYear() === VIEW.y && new Date().getMonth() === m;
+    html += '<div class="ymon' + (cur ? ' cur' : '') + '" data-ymon="' + m + '"><div class="yt">' + MONTHS[m] + '</div><div class="yd">' + cells + '</div></div>';
+  }
+  $('week').innerHTML = html + '</div>';
+}
+/** Tag aus Monats-/Jahresansicht: Termine anzeigen, antippen zum Ändern, "Neuer Termin" für diesen Tag. */
+function openDayAt(iso) {
+  if ($('addSheet')) return;
+  var dd = iso.split('-'), day = new Date(+dd[0], +dd[1] - 1, +dd[2]), p = parts(day.getTime());
+  var src = null;
+  for (var k in RANGE) { var r = RANGE[k].data; if (r && r.events && iso >= r.from) src = r; }
+  var evs = src ? eventsOn(src.events, day) : [];
+  ADD = { day: true };
+  var el = document.createElement('div'); el.id = 'addSheet';
+  el.innerHTML = '<div class="sheet" style="width: 640px; max-height: 820px">' +
+    '<h3>' + esc(p.weekday + ', ' + p.day + '. ' + p.month + ' ' + day.getFullYear()) + '</h3>' +
+    '<div id="dayList" style="display: flex; flex-direction: column; gap: 10px; overflow: auto; color: #2A2118">' +
+      (evs.length ? evs.map(function (e, i) {
+        var pp = person(e.who);
+        return evRow(e.title, pp.name, e.allDay ? 'Ganztägig' : hm(e.start) + '–' + hm(e.end), pp.color, pp.tint, pp.icon, i);
+      }).join('') : '<div class="muted" style="font-size: 20px">Keine Termine</div>') +
+    '</div>' +
+    '<div class="btns"><button class="cancel" id="addCancel">Schließen</button><button class="save" id="dayNew">Neuer Termin</button></div></div>';
+  $('stage').appendChild(el);
+  el.addEventListener('click', function (e) { if (e.target === el && DOWN_AT === el) closeAdd(); });
+  $('addCancel').onclick = closeAdd;
+  var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  $('dayNew').onclick = function () { closeAdd(); openAdd(Math.round((day - t0) / 864e5)); };
+  $('dayList').addEventListener('click', function (e) {
+    var c = tapped(e, this, 'data-ei'), ev = c && evs[Number(c.getAttribute('data-ei'))];
+    if (ev && ev.id) { closeAdd(); openAdd(0, ev); }
+  });
+}
+
 // ------------------------------------------------------------ termin eintragen
 var ADD = null;
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -786,13 +946,10 @@ function drawAdd() {
     var pp = person(k);
     return '<button class="opt' + (ADD.who === k ? ' on' : '') + '" data-who="' + k + '">' + svg(pp.icon, pp.color, 22, 2) + esc(pp.name) + '</button>';
   }).join('');
-  var days = '';
-  for (var i = 0; i < 7; i++) {
-    var ms = Date.now() + i * 864e5, p = parts(ms), key = isoKey(ms);
-    var name = i === 0 ? 'Heute' : i === 1 ? 'Morgen' : p.weekday.slice(0, 2) + ' ' + p.day + '.';
-    days += '<button class="opt' + (ADD.date === key ? ' on' : '') + '" data-date="' + key + '">' + name + '</button>';
-  }
-  $('addDay').innerHTML = days;
+  // Tag: "Heute" oder frei im Datumsfeld einstellen
+  var tk = isoKey(Date.now());
+  $('addDay').innerHTML = '<button class="opt' + (ADD.date === tk ? ' on' : '') + '" data-date="' + tk + '">Heute</button>' +
+    '<span class="muted" style="font-size: 17px; margin: 0 4px">oder Tag:</span>';
   $('addDate').value = ADD.date;
   if (!ADD.endDate || ADD.endDate < ADD.date) ADD.endDate = ADD.date;
   $('addEndDate').value = ADD.endDate;
@@ -828,7 +985,7 @@ function sendBoard(fn, args, btn, label) {
     btn.textContent = label; btn.removeAttribute('data-sure');
     $('addMsg').textContent = m || 'Das hat nicht geklappt.';
   };
-  var done = function (d) { if (d) { DATA = d; render(); } closeAdd(); };
+  var done = function (d) { RANGE = {}; if (d) { DATA = d; render(); } closeAdd(); };
   if (window.google && google.script && google.script.run) {
     var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (e) { fail(e && e.message); });
     r[fn].apply(r, [BOARD_KEY].concat(args));
@@ -1222,6 +1379,7 @@ function checkDim() {
   var m = DATA && DATA.dimMin;
   if ($('todoAll') && Date.now() - LAST_TOUCH > 5 * 60000) closeTodoAll();
   if ($('fuelAll') && Date.now() - LAST_TOUCH > 5 * 60000) closeFuelAll();
+  if (VIEW.mode !== 'week' && !$('addSheet') && Date.now() - LAST_TOUCH > 5 * 60000) setView('week');
   if (!m || $('addSheet') || $('remind')) { if (DIMMED) setDim(false); return; }
   if (!DIMMED && Date.now() - LAST_TOUCH > m * 60000) setDim(true);
 }
@@ -1802,7 +1960,16 @@ function tapEvent(e, root) {
   if (ev && ev.id) { openAdd(0, ev); return true; }
   return false;
 }
+$('vSwitch').addEventListener('click', function (e) {
+  e.stopPropagation(); var v = e.target.getAttribute && e.target.getAttribute('data-v'); if (v) setView(v);
+});
+$('vPrev').onclick = function (e) { e.stopPropagation(); if (VIEW.mode === 'month') { VIEW.m--; if (VIEW.m < 0) { VIEW.m = 11; VIEW.y--; } } else VIEW.y--; render(); };
+$('vNext').onclick = function (e) { e.stopPropagation(); if (VIEW.mode === 'month') { VIEW.m++; if (VIEW.m > 11) { VIEW.m = 0; VIEW.y++; } } else VIEW.y++; render(); };
 $('week').addEventListener('click', function (e) {
+  var md = tapped(e, this, 'data-mday');
+  if (md) { openDayAt(md.getAttribute('data-mday')); return; }
+  var ym = tapped(e, this, 'data-ymon');
+  if (ym) { setView('month', VIEW.y, Number(ym.getAttribute('data-ymon'))); return; }
   var mo = tapped(e, this, 'data-more');
   if (mo) { openDay(Number(mo.getAttribute('data-more'))); return; }
   if (tapEvent(e, this)) return;

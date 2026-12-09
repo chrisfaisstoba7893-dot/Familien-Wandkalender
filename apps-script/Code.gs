@@ -34,7 +34,7 @@ function doGet(e) {
 /** Called by the page every couple of minutes. One failing feed never breaks the rest. */
 function getBoardData(key, fresh) {
   if (key !== prop_('BOARD_KEY')) throw new Error('Not allowed');
-  if (fresh) CacheService.getScriptCache().removeAll(['cal_v4', 'todo_v1']);   // Antippen am Board: Kalender & To-Do sofort neu
+  if (fresh) CacheService.getScriptCache().removeAll(['cal_v4', 'todo_v1']);   // Antippen am Board: Kalender & To-Do sofort neu   // Antippen am Board: Kalender & To-Do sofort neu
   var now = new Date();
   var out = { now: now.getTime(), people: PEOPLE, errors: {} };
   var on = function (m) { return !CONFIG.MODULES || CONFIG.MODULES[m] !== false; };
@@ -128,6 +128,7 @@ function findEvent_(ref) {
 
 function done_(key) {
   CacheService.getScriptCache().remove('cal_v4');
+  CacheService.getScriptCache().put('range_ver', String(Date.now()), 21600);   // Monat/Jahr neu laden
   return getBoardData(key);
 }
 
@@ -389,7 +390,7 @@ function testBinTodos() {
 }
 
 /** Am Board erlaubte Aufrufe (für die Seite außerhalb von Google, siehe doPost). */
-var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo, getFuelList: getFuelList };
+var TODO_API = { addTodo: addTodo, checkTodo: checkTodo, renameTodo: renameTodo, deleteTodo: deleteTodo, getFuelList: getFuelList, getRange: getRange };
 
 function section_(out, name, fn) {
   try { out[name] = fn(); } catch (err) { out[name] = null; out.errors[name] = String(err && err.message || err); }
@@ -473,6 +474,41 @@ function getCalendar_() {
   add(findCalendar_(CONFIG.FAMILY_CALENDAR), 'family');
   events.sort(function (a, b) { return a.start - b.start; });
   return { events: events, from: start.getTime() };
+}
+
+/**
+ * Termine für Monats- und Jahresansicht: ab Datum (yyyy-MM-dd) für N Tage, ohne Erinnerungsdaten
+ * (schneller), dazu die Mülltage. 2 Minuten zwischengespeichert; nach Änderungen am Board sofort neu.
+ */
+function getRange(key, from, days) {
+  if (key !== prop_('BOARD_KEY')) throw new Error('Nicht erlaubt');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from))) throw new Error('Datum ungültig');
+  days = Math.max(1, Math.min(400, Number(days) || 31));
+  var ver = CacheService.getScriptCache().get('range_ver') || '0';
+  return cached_('range_v1_' + ver + '_' + from + '_' + days, 120, function () {
+    var p = String(from).split('-');
+    var start = new Date(+p[0], +p[1] - 1, +p[2]), end = new Date(start.getTime() + days * 864e5);
+    var events = [];
+    var add = function (cal, who) {
+      if (!cal) return;
+      cal.getEvents(start, end).forEach(function (ev) {
+        events.push({ who: who, id: ev.getId(), rec: ev.isRecurringEvent(), title: ev.getTitle(),
+                      start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent() });
+      });
+    };
+    add(CalendarApp.getDefaultCalendar(), 'owner');
+    add(findCalendar_(CONFIG.COMMUTER_CALENDAR), 'commuter');
+    add(findCalendar_(CONFIG.FAMILY_CALENDAR), 'family');
+    events.sort(function (a, b) { return a.start - b.start; });
+    var bins = {};
+    try {
+      if (!CONFIG.MODULES || CONFIG.MODULES.bins !== false) {
+        var d = binDates_(), lo = fmt_(start, 'yyyy-MM-dd'), hi = fmt_(end, 'yyyy-MM-dd');
+        Object.keys(d).forEach(function (k) { if (k >= lo && k < hi) bins[k] = d[k]; });
+      }
+    } catch (e) {}
+    return { from: from, days: days, events: events, bins: bins };
+  });
 }
 
 function findCalendar_(idOrName) {
